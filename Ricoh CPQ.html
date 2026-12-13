@@ -1,0 +1,134 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Ricoh CPQ · Libraries</title><link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23304dc1%22%2F%3E%3Cpath%20d%3D%22M19%208H9Q7%208%207%2010V22Q7%2024%209%2024H19%22%20stroke%3D%22white%22%20stroke-width%3D%225%22%20fill%3D%22none%22%2F%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2216%22%20r%3D%224%22%20fill%3D%22%2363ffdb%22%2F%3E%3C%2Fsvg%3E">
+<style>
+body{--bg:#f4f6fa;--ink:#182640;--card:white;--line:#dae1ec;--muted:#556681;--blue:#3356cb;background:var(--bg);color:var(--ink);font:15px system-ui;margin:0}
+body.dark{--bg:#101624;--ink:#eef3ff;--card:#1d273b;--line:#374560;--muted:#afbed5;--blue:#92b3ff;color-scheme:dark}
+main{max-width:940px;margin:auto;padding:3vw 5vw}header,nav,article,section{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid var(--line);padding-bottom:18px}b{letter-spacing:1px}i{font:bold 16px monospace;background:#314fc1;color:white;padding:10px;border-radius:10px}small{color:var(--muted)}.grow,a{flex:1}button,input,select,textarea,dialog,article{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px}button,select{cursor:pointer}button:hover,article:hover{border-color:var(--blue)}.primary{background:#304dc1;color:white;border:0;padding:13px 18px}h1{font-size:clamp(26px,4vw,38px);letter-spacing:-1.3px;margin:0}section{margin:44px 0 22px}input{min-width:120px;padding:15px}nav{margin:17px 0 30px}nav button,article button{border-color:transparent;background:transparent;color:var(--muted)}.on{color:var(--blue);font-weight:650;background:var(--card)}article{margin:8px 0;padding:10px}a{display:flex;align-items:center;gap:15px;text-decoration:none;color:var(--ink);font:600 16px monospace;overflow-wrap:anywhere;padding:10px;min-width:125px}a:hover,span{color:var(--blue)}h3{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1.4px;margin-top:26px}dialog{width:min(410px,80vw);padding:24px}dialog::backdrop{background:#101a3455}textarea,form input{width:100%;box-sizing:border-box;margin:8px 0 16px}footer{margin-top:32px;color:var(--muted);font-size:13px}
+.memo{flex-basis:100%;padding:0 12px 6px 48px;overflow-wrap:anywhere}article{padding:5px}a{font-size:14px}nav{gap:4px}details{margin:12px 0}summary{cursor:pointer;padding:13px 15px;border-radius:9px;background:var(--card);border:1px solid var(--line);font-weight:650;color:var(--ink)}summary::marker{color:var(--blue)}summary:hover{border-color:var(--blue)}summary small{float:right;color:var(--blue)}nav button.bulk{font-size:13px;color:var(--blue)}nav .bulk:first-of-type{margin-left:auto}nav{margin-bottom:16px}#pin{flex:none;min-width:0;font:600 14px system-ui;border-radius:9px}#pin[hidden]{display:none}</style>
+<main><header><i>&lt;/&gt;</i><b class=grow>RICOH CPQ</b><a id=homeLink target=_blank rel=noopener style="flex:none;font:14px system-ui;color:var(--blue)"></a><a id=pin class=primary target=_blank rel=noopener>Save Action ↗</a><button id=theme aria-label="Switch theme">◐</button></header>
+<section><h1 class=grow>CPQ shortcuts</h1><button id=toggleAll aria-controls=list>Collapse all</button><button class=primary id=add>＋ Add library</button></section>
+<section style="margin:0"><input id=q class=grow type=search placeholder="Search libraries or categories    /" aria-label=Search><select id=env aria-label=Environment></select></section>
+<nav id=tabs></nav><div id=list></div><footer id=note>Press / to search and Enter to open the first match in a new tab.</footer></main>
+<dialog id=box><form id=f><h2 id=heading></h2><label>Commerce name or CPQ link<textarea required rows=4 id=entry></textarea></label><label>Group <select id=version><option>New</option><option>Old</option></select></label><br><br><label>Category<input required id=category></label><button class=primary>Save</button> <button type=button id=cancel>Cancel</button> <button type=button id=del>Delete</button></form></dialog>
+<script>
+const base='https://ricohcpqdev2.bigmachines.com/cpq/redwood/vp/cx-cpq/application/container/bml/bml-edit?document=transaction&mode=edit&name=getQuoteData_c&process=oraclecpqo&type=commerce';
+function item(s,c){
+let u=new URL(base);
+if(/^\w+$/.test(s))u.searchParams.set('name',s);else u=new URL(s.replaceAll('\\&','&'));
+let name=u.searchParams.get('name');
+if(!name||u.protocol!='https:'||!u.hostname.endsWith('.bigmachines.com')||u.username||u.password||!c)throw Error('Enter a Commerce variable name or HTTPS BigMachines link containing name, and a category.');
+return {name,c,url:u.href,host:u.hostname.split('.')[0]}}
+const defaults=['getQuoteData_c','runPricing_c','rollUpLinePricing_c','calculatePricingDiscountsPromotionsAndRollDown_c','calculatePricing_MS_MPS_c','calculateQuoteSummary_c','calculatePricing_MP_MPS_Extended_c','calculateQuoteSummaryExtended_c'].map((n,i)=>item(n,n.startsWith('calculateQuoteSummary')?'Quote summary':i?'Pricing':'Quote data'));
+defaults.push(item('calculatePricingApprovals_c','Approvals'));
+const legacy=[
+['pricingMainBeforeFormulasExtended_c'],
+['promotionPricingForAllProcessesGroupsExtended_c'],
+['pricingMainBeforeFormulas'],
+['checkPricingApprovals_c'],
+['calculateTradeInorBuyoutLessorAndAmount_c','No need · Simple loop over the trade-in array.'],
+['populateTradeInItemData_c','Low priority · Called with true.'],
+['generatePICKUPFEEEDPCodesForTradeInItems_c'],
+['eQRemovalProductAdddeleteToLIG_c'],
+['generateHDSTANDARDEDPCodeForTradeInItems_c'],
+['generateREFINANCEEDPCodeForTradeInItems_c'],
+['updateLeasePaymentForTradeIn_c','No need · Could share the trade-in loop with calculateTradeInorBuyoutLessorAndAmount_c.'],
+['removeHDSTANDARDEDPCodeForTradeInItems_c'],
+['removePICKUPFEEEDPCodesForTradeInItems_c','Loops over transactionLine.'],
+['removeREFINANCEEDPCodeForTradeInItems_c']
+].map(([n,memo],i)=>({...item(n,i<3?'Pricing':i===3?'Approvals':'Trade-in'),memo,old:true}));
+function group(r){if(r.portal)return 'Pricing Portal';if(r.classic)return 'Classic';return (r.old?'Old':'New')+' · '+r.c}
+let state={rows:defaults.slice()},mode='All',editing;
+try{state=JSON.parse(localStorage.ricohBML1||'null')||state}catch{}
+function save(){try{localStorage.ricohBML1=JSON.stringify(state)}catch{note.textContent='Storage unavailable. Changes last only for this session.'}}
+function node(p,t,v){let n=document.createElement(t);n.textContent=v;p.append(n);return n}
+function btn(p,v,fn){let b=node(p,'button',v);b.onclick=fn;return b}
+const closed=new Set(), searchClosed=new Set();
+const environments={DEV2:'ricohcpqdev2',STAG:'ricohcpqpoc',DRY:'ricohusamsintstaging',POC:'ricohcpqpoc'};
+for(const label of Object.keys(environments))env.add(new Option(label,label));
+env.value=Object.keys(environments).includes(state.environment)?state.environment:'DEV2';
+function destination(row){
+ const u=new URL(row.url);
+ u.host=environments[env.value]+'.bigmachines.com';
+ u.port='';
+ return u.href;
+}
+function render(){
+const folded=q.value.trim()?searchClosed:closed;
+if(!q.value.trim())searchClosed.clear();
+document.body.classList.toggle('dark',!!state.dark);
+homeLink.href='https://'+environments[env.value]+'.bigmachines.com/';
+homeLink.textContent=env.value+' · '+environments[env.value]+' ↗';
+pin.href=destination(pinned);
+document.title=env.value+' · Ricoh CPQ';
+tabs.replaceChildren();list.replaceChildren();
+for(let m of ['All','New','Old','Classic','Pricing Portal','Favorites','Recent'])btn(tabs,m,()=>{mode=m;render()}).className=m===mode?'on':'';
+let rows=state.rows.filter(r=>(r.name+' '+group(r)+' '+(r.memo||'')).toLowerCase().includes(q.value.trim().toLowerCase())&&(mode==='All'||(mode==='New'&&!r.old&&!r.classic&&!r.portal)||(mode==='Old'&&r.old)||(mode==='Pricing Portal'?r.portal:mode==='Classic'?r.classic:mode==='Recent'?r.time:mode==='Favorites'&&r.star)));
+const anyOpen=()=>Array.from(list.children).some(p=>p.open);
+const syncLabel=()=>{toggleAll.textContent=anyOpen()?'Collapse all':'Expand all'};
+toggleAll.disabled=!rows.length;
+toggleAll.textContent=rows.some(r=>!folded.has(mode==='Recent'?'Recently opened':group(r)))?'Collapse all':'Expand all';
+toggleAll.onclick=()=>{
+const expand=!anyOpen();
+for(const panel of list.children){
+if(expand)folded.delete(panel.dataset.group);else folded.add(panel.dataset.group);
+panel.open=expand;
+}
+syncLabel();
+};
+if(mode==='Recent')rows.sort((a,b)=>b.time-a.time);
+if(!rows.length)node(list,'p',mode==='Recent'?'No recently opened libraries match.':mode==='Favorites'?'No matching favorites. Use ☆ to add one.':'No matching libraries.');
+for(let c of new Set(rows.map(r=>mode==='Recent'?'Recently opened':group(r)))){
+const panel=node(list,'details','');
+const head=node(panel,'summary',c);
+node(head,'small',rows.filter(r=>mode==='Recent'||group(r)===c).length);
+panel.open=!folded.has(c);
+panel.ontoggle=()=>{if(panel.isConnected){if(panel.open)folded.delete(c);else folded.add(c);syncLabel()}};
+panel.dataset.group=c;
+for(let r of rows.filter(r=>mode==='Recent'||group(r)===c)){
+let p=node(panel,'article','');btn(p,r.star?'★':'☆',()=>{r.star=!r.star;save();render()}).title='Toggle favorite';
+let a=node(p,'a',r.name);a.href=destination(r);a.target='_blank';a.rel='noopener noreferrer';node(a,'span','↗');a.onclick=()=>{r.time=Date.now();save();if(mode==='Recent')setTimeout(render,100)};
+node(p,'small',env.value);if(!r.classic&&!r.portal)btn(p,'Edit',()=>edit(r));if(r.memo)node(p,'small',r.memo).className='memo'}}}
+function edit(r){editing=r;version.value=r?.old?"Old":"New";heading.textContent=r?'Edit library':'Add libraries';entry.value=r?destination(r):'';entry.placeholder='One name or URL per line · uses selected environment';category.value=r?.c||'Pricing';del.hidden=!r;box.showModal()}
+add.onclick=()=>edit();cancel.onclick=()=>box.close();
+del.onclick=()=>{if(confirm('Remove this shortcut from the dashboard?')){state.rows=state.rows.filter(r=>r!==editing);save();box.close();render()}};
+f.onsubmit=e=>{e.preventDefault();try{
+let batch=entry.value.trim().split(/\n+/).map(s=>item(s.trim(),category.value.trim()));
+batch.forEach(r=>r.old=version.value==="Old");if(editing&&batch.length!==1)throw Error('Edit one shortcut at a time.');
+let urls=state.rows.filter(r=>r!==editing).concat(batch).map(destination);
+if(new Set(urls).size!==urls.length)throw Error('Duplicate shortcut. Remove repeated links.');
+if(editing)Object.assign(editing,batch[0]);else state.rows.push(...batch);
+save();box.close();q.value='';mode='All';render()}catch(err){alert(err.message)}};
+theme.onclick=()=>{state.dark=!state.dark;save();render()};q.oninput=render;env.onchange=()=>{state.environment=env.value;save();render()};
+document.onkeydown=e=>{if(box.open)return;if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Enter'&&document.activeElement===q)list.querySelector('details[open] a')?.click()};
+if(!state.v2){
+ for(const r of defaults.slice(3,8))if(!state.rows.some(x=>x.url===r.url))state.rows.push(r);
+ state.v2=true;save()
+}
+if(!state.v3){
+ for(const r of [defaults[8],...legacy]){
+ const existing=state.rows.find(x=>x.url===r.url);
+ if(existing)Object.assign(existing,r);else state.rows.push(r)
+ }
+ state.v3=true;save()
+}
+if(!state.tradeInV1){
+ const additions=['removeTradeInEDPCodes_c','addTradeInEDPCodes_c'].map(n=>item(n,'Trade-in')).filter(link=>!state.rows.some(r=>destination(r)===destination(link)));
+ const index=state.rows.findIndex(r=>r.old||r.classic||r.portal);
+ state.rows.splice(index<0?state.rows.length:index,0,...additions);
+ state.tradeInV1=true;save()
+}
+const classicLinks=[
+['Save Action','commerce/actions/edit_action.jsp?id=36327757&doc_id=36244074'],
+['Documents','commerce/documents/list_documents.jsp?process_id=36244034'],
+['Attributes','commerce/attributes/list_commerce_attributes.jsp?document_id=36244074'],
+['Actions','commerce/actions/list_actions.jsp?doc_id=36244074'],
+['Library Functions','bmllib/list_functions.jsp?doc_id=36244074']
+].map(([name,path],i)=>({name,url:new URL('/admin/'+path,base).href,host:'ricohcpqdev2',classic:true,star:i===0}));
+const portalLinks=['Portal','Models','Rules','Attributes'].map(label=>({
+name:'Pricing '+label,url:new URL('/admin/pricing/'+label.toLowerCase(),base).href,host:'ricohcpqdev2',portal:true
+}));
+for(const link of [...classicLinks,...portalLinks])if(!state.rows.some(r=>r.url===link.url))state.rows.push(link);
+const pinned=state.rows.find(r=>r.url===classicLinks[0].url);
+
+pin.onclick=()=>{pinned.time=Date.now();save();if(mode==='Recent')setTimeout(render,100)};
+render()
+</script></html>
