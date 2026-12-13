@@ -3,19 +3,19 @@
 body{--bg:#f4f6fa;--ink:#182640;--card:white;--line:#dae1ec;--muted:#556681;--blue:#3356cb;background:var(--bg);color:var(--ink);font:15px system-ui;margin:0}
 body.dark{--bg:#101624;--ink:#eef3ff;--card:#1d273b;--line:#374560;--muted:#afbed5;--blue:#92b3ff;color-scheme:dark}
 main{max-width:940px;margin:auto;padding:3vw 5vw}header,nav,article,section{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid var(--line);padding-bottom:18px}b{letter-spacing:1px}i{font:bold 16px monospace;background:#314fc1;color:white;padding:10px;border-radius:10px}small{color:var(--muted)}.grow,a{flex:1}button,input,select,textarea,dialog,article{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px}button,select{cursor:pointer}button:hover,article:hover{border-color:var(--blue)}.primary{background:#304dc1;color:white;border:0;padding:13px 18px}h1{font-size:clamp(26px,4vw,38px);letter-spacing:-1.3px;margin:0}section{margin:44px 0 22px}input{min-width:120px;padding:15px}nav{margin:17px 0 30px}nav button,article button{border-color:transparent;background:transparent;color:var(--muted)}.on{color:var(--blue);font-weight:650;background:var(--card)}article{margin:8px 0;padding:10px}a{display:flex;align-items:center;gap:15px;text-decoration:none;color:var(--ink);font:600 16px monospace;overflow-wrap:anywhere;padding:10px;min-width:125px}a:hover,span{color:var(--blue)}h3{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1.4px;margin-top:26px}dialog{width:min(410px,80vw);padding:24px}dialog::backdrop{background:#101a3455}textarea,form input{width:100%;box-sizing:border-box;margin:8px 0 16px}footer{margin-top:32px;color:var(--muted);font-size:13px}
-.memo{flex-basis:100%;padding:0 12px 6px 48px;overflow-wrap:anywhere}article{padding:5px}a{font-size:14px}nav{gap:4px}details{margin:12px 0}summary{cursor:pointer;padding:13px 15px;border-radius:9px;background:var(--card);border:1px solid var(--line);font-weight:650;color:var(--ink)}summary::marker{color:var(--blue)}summary:hover{border-color:var(--blue)}summary small{float:right;color:var(--blue)}nav button.bulk{font-size:13px;color:var(--blue)}nav .bulk:first-of-type{margin-left:auto}nav{margin-bottom:16px}#pin,#redwoodAdmin{flex:none;min-width:0;font:600 14px system-ui;border-radius:9px}#pin[hidden]{display:none}</style>
-<main><header><i>&lt;/&gt;</i><b class=grow>RICOH CPQ</b><a id=homeLink target=_blank rel=noopener style="flex:none;font:14px system-ui;color:var(--blue)"></a><a id=pin class=primary target=_blank rel=noopener>Save Action ↗</a><a id=redwoodAdmin class=primary target=_blank rel=noopener>Redwood Admin ↗</a><button id=theme aria-label="Switch theme">◐</button></header>
-<section><h1 class=grow>CPQ shortcuts</h1><button id=toggleAll aria-controls=list>Collapse all</button><button class=primary id=add>＋ Add library</button></section>
-<section style="margin:0"><input id=q class=grow type=search placeholder="Search libraries or categories    /" aria-label=Search><select id=env aria-label=Environment></select></section>
-<nav id=tabs></nav><div id=list></div><footer id=note>Press / to search and Enter to open the first match in a new tab.</footer></main>
-<dialog id=box><form id=f><h2 id=heading></h2><label>Commerce name or CPQ link<textarea required rows=4 id=entry></textarea></label><label>Group <select id=version><option>New</option><option>Old</option></select></label><br><br><label>Category<input required id=category></label><button class=primary>Save</button> <button type=button id=cancel>Cancel</button> <button type=button id=del>Delete</button></form></dialog>
+.memo{flex-basis:100%;padding:0 12px 6px 48px;overflow-wrap:anywhere}article{padding:5px}a{font-size:14px}nav{gap:4px}details{margin:12px 0}summary{cursor:pointer;padding:13px 15px;border-radius:9px;background:var(--card);border:1px solid var(--line);font-weight:650;color:var(--ink)}summary::marker{color:var(--blue)}summary:hover{border-color:var(--blue)}summary small{float:right;color:var(--blue)}nav button.bulk{font-size:13px;color:var(--blue)}nav .bulk:first-of-type{margin-left:auto}nav{margin-bottom:16px}#quotesLink,#pin,#redwoodAdmin{flex:none;min-width:0;font:600 14px system-ui;border-radius:9px}#pin[hidden]{display:none}</style>
+<main><header><i>&lt;/&gt;</i><b class=grow>RICOH CPQ</b><a id=homeLink target=_blank rel=noopener style="flex:none;font:14px system-ui;color:var(--blue)"></a><a id=quotesLink class=primary target=_blank rel=noopener>Classic Quotes ↗</a><a id=pin class=primary target=_blank rel=noopener>Save Action ↗</a><a id=redwoodAdmin class=primary target=_blank rel=noopener>Redwood Admin ↗</a><button id=theme aria-label="Switch theme">◐</button></header>
+<section><h1 class=grow>CPQ shortcuts</h1><button id=toggleAll aria-controls=list>Collapse all</button><button class=primary id=add>＋ Add shortcut</button></section>
+<section style="margin:0"><input id=q class=grow type=search placeholder="Search shortcuts or categories    /" aria-label=Search><select id=env aria-label=Environment></select></section>
+<nav id=tabs></nav><div id=list></div><section style="margin:24px 0"><button id=backup>Export shortcuts</button><button id=restore>Import shortcuts</button><input type=file id=picker accept=".json" hidden><small>Changes are saved in this browser. Import adds missing links.</small></section><footer id=note>Press / to search and Enter to open the first match in a new tab.</footer></main>
+<dialog id=box><form id=f><h2 id=heading></h2><label>Library variable or CPQ URL<textarea required rows=4 id=entry></textarea></label><label>Display name (optional for libraries)<input id=nickname placeholder="e.g. Quote approvals"></label><label>Group <select id=version><option>New</option><option>Old</option><option>Classic</option><option>Pricing Portal</option></select></label><br><br><label id=catLabel>Category<input required id=category></label><label style="display:block;margin-bottom:16px"><input style="min-width:0;width:auto;margin:0" type=checkbox id=keepHost> Always use the pasted environment</label><button class=primary>Save</button> <button type=button id=cancel>Cancel</button> <button type=button id=del>Delete</button></form></dialog>
 <script>
 const base='https://ricohcpqdev2.bigmachines.com/cpq/redwood/vp/cx-cpq/application/container/bml/bml-edit?document=transaction&mode=edit&name=getQuoteData_c&process=oraclecpqo&type=commerce';
-function item(s,c){
+function item(s,c,label=""){
 let u=new URL(base);
 if(/^\w+$/.test(s))u.searchParams.set('name',s);else u=new URL(s.replaceAll('\\&','&'));
-let name=u.searchParams.get('name');
-if(!name||u.protocol!='https:'||!u.hostname.endsWith('.bigmachines.com')||u.username||u.password||!c)throw Error('Enter a Commerce variable name or HTTPS BigMachines link containing name, and a category.');
+let name=label.trim()||u.searchParams.get('name');
+if(!name||u.protocol!='https:'||!u.hostname.endsWith('.bigmachines.com')||u.username||u.password||!c)throw Error('Enter a library name or HTTPS BigMachines URL. Give admin links a display name.');
 return {name,c,url:u.href,host:u.hostname.split('.')[0]}}
 const defaults=['getQuoteData_c','runPricing_c','rollUpLinePricing_c','calculatePricingDiscountsPromotionsAndRollDown_c','calculatePricing_MS_MPS_c','calculateQuoteSummary_c','calculatePricing_MP_MPS_Extended_c','calculateQuoteSummaryExtended_c'].map((n,i)=>item(n,n.startsWith('calculateQuoteSummary')?'Quote summary':i?'Pricing':'Quote data'));
 defaults.push(item('calculatePricingApprovals_c','Approvals'));
@@ -37,8 +37,9 @@ const legacy=[
 ].map(([n,memo],i)=>({...item(n,i<3?'Pricing':i===3?'Approvals':'Trade-in'),memo,old:true}));
 function group(r){if(r.portal)return 'Pricing Portal';if(r.classic)return 'Classic';return (r.old?'Old':'New')+' · '+r.c}
 let state={rows:defaults.slice()},mode='All',editing;
-try{state=JSON.parse(localStorage.ricohBML1||'null')||state}catch{}
-function save(){try{localStorage.ricohBML1=JSON.stringify(state)}catch{note.textContent='Storage unavailable. Changes last only for this session.'}}
+const storageKey=location.pathname.endsWith("/Ricoh-CPQ-Copy.html")?"ricohBMLCopy1":"ricohBML1";
+try{state=JSON.parse(localStorage[storageKey]||'null')||state}catch{}
+function save(){try{localStorage[storageKey]=JSON.stringify(state)}catch{note.textContent='Storage unavailable. Changes last only for this session.'}}
 function node(p,t,v){let n=document.createElement(t);n.textContent=v;p.append(n);return n}
 function btn(p,v,fn){let b=node(p,'button',v);b.onclick=fn;return b}
 const closed=new Set(), searchClosed=new Set();
@@ -47,6 +48,8 @@ for(const label of Object.keys(environments))env.add(new Option(label,label));
 env.value=Object.keys(environments).includes(state.environment)?state.environment:'DEV2';
 function destination(row){
  const u=new URL(row.url);
+ if(row.fixed)return u.href;
+ u.pathname=u.pathname.replace(/^\/uix\/r\/[^/]+\//,'/uix/r/'+environments[env.value]+'/');
  u.host=environments[env.value]+'.bigmachines.com';
  u.port='';
  return u.href;
@@ -58,6 +61,7 @@ document.body.classList.toggle('dark',!!state.dark);
 homeLink.href='https://'+environments[env.value]+'.bigmachines.com/';
 homeLink.textContent=env.value+' · '+environments[env.value]+' ↗';
 pin.href=destination(pinned);
+document.getElementById('quotesLink').href=destination(quotes);
 document.getElementById('redwoodAdmin').href=homeLink.href+'uix/r/'+environments[env.value]+'/admin/quote-detail-transaction?target=transactionAction&processid=36244034&documentid=36244074';
 document.title=env.value+' · Ricoh CPQ';
 tabs.replaceChildren();list.replaceChildren();
@@ -87,15 +91,57 @@ panel.dataset.group=c;
 for(let r of rows.filter(r=>mode==='Recent'||group(r)===c)){
 let p=node(panel,'article','');btn(p,r.star?'★':'☆',()=>{r.star=!r.star;save();render()}).title='Toggle favorite';
 let a=node(p,'a',r.name);a.href=destination(r);a.target='_blank';a.rel='noopener noreferrer';node(a,'span','↗');a.onclick=()=>{r.time=Date.now();save();if(mode==='Recent')setTimeout(render,100)};
-node(p,'small',env.value);if(!r.classic&&!r.portal)btn(p,'Edit',()=>edit(r));if(r.memo)node(p,'small',r.memo).className='memo'}}}
-function edit(r){editing=r;version.value=r?.old?"Old":"New";heading.textContent=r?'Edit library':'Add libraries';entry.value=r?destination(r):'';entry.placeholder='One name or URL per line · uses selected environment';category.value=r?.c||'Pricing';del.hidden=!r;box.showModal()}
+node(p,'small',r.fixed?r.host:env.value);if(r.manual||(!r.classic&&!r.portal))btn(p,'Edit',()=>edit(r));if(r.memo)node(p,'small',r.memo).className='memo'}}}
+function setFields(){
+ catLabel.hidden=category.disabled=['Classic','Pricing Portal'].includes(version.value);
+}
+version.onchange=setFields;
+function edit(r){
+ editing=r;
+ version.value=r?(r.classic?'Classic':r.portal?'Pricing Portal':r.old?'Old':'New'):['New','Old','Classic','Pricing Portal'].includes(mode)?mode:'New';
+ heading.textContent=r?'Edit shortcut':'Add shortcut';
+ entry.value=r?destination(r):'';
+ entry.placeholder='Paste one CPQ URL or enter library names, one per line';
+ nickname.value=r?.name||'';
+ category.value=r?.c||'Pricing';
+ keepHost.checked=!!r?.fixed;
+ setFields();del.hidden=!r;box.showModal()
+}
+function makeRow(url,label,section,cat,fixed){
+ const row=item(url,section==='Classic'||section==='Pricing Portal'?section:cat,label);
+ return {...row,manual:true,classic:section==='Classic',portal:section==='Pricing Portal',old:section==='Old',fixed:!!fixed}
+}
+backup.onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(state.rows,null,2)],{type:'application/json'}));
+ a.download='CPQ-shortcuts.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+};
+restore.onclick=()=>picker.click();
+picker.onchange=async()=>{
+ if(!picker.files.length)return;
+ try{
+ const data=JSON.parse(await picker.files[0].text());
+ const seen=new Set(state.rows.map(destination)), added=[];
+ for(const row of data){
+ const r=makeRow(row.url,row.name,row.classic?'Classic':row.portal?'Pricing Portal':row.old?'Old':'New',row.c||'Pricing',row.fixed);
+ if(seen.has(destination(r)))continue;
+ seen.add(destination(r));r.star=!!row.star;added.push(r)
+ }
+ state.rows.push(...added);save();q.value='';mode='All';render();alert('Shortcuts added — '+added.length)
+ }catch{alert('Choose a valid CPQ shortcuts export.')}finally{picker.value=''}
+};
 add.onclick=()=>edit();cancel.onclick=()=>box.close();
 del.onclick=()=>{if(confirm('Remove this shortcut from the dashboard?')){state.rows=state.rows.filter(r=>r!==editing);save();box.close();render()}};
 f.onsubmit=e=>{e.preventDefault();try{
-let batch=entry.value.trim().split(/\n+/).map(s=>item(s.trim(),category.value.trim()));
-batch.forEach(r=>r.old=version.value==="Old");if(editing&&batch.length!==1)throw Error('Edit one shortcut at a time.');
-let urls=state.rows.filter(r=>r!==editing).concat(batch).map(destination);
-if(new Set(urls).size!==urls.length)throw Error('Duplicate shortcut. Remove repeated links.');
+const lines=entry.value.trim().split(/\n+/).map(s=>s.trim()).filter(Boolean);
+if(!lines.length||lines.length>1&&(editing||nickname.value.trim()))throw Error('Use one link per display name, or leave the name blank for multiple libraries.');
+if(keepHost.checked&&lines.some(s=>!/^[a-z]+:\/\//i.test(s)))throw Error('Paste a full URL to keep its environment.');
+const batch=lines.map(s=>makeRow(s,nickname.value,version.value,category.value.trim(),keepHost.checked));
+const seen=new Set(state.rows.filter(r=>r!==editing).map(destination));
+for(const r of batch){
+ if(seen.has(destination(r)))throw Error('This shortcut already exists.');
+ seen.add(destination(r));closed.delete(group(r))
+}
 if(editing)Object.assign(editing,batch[0]);else state.rows.push(...batch);
 save();box.close();q.value='';mode='All';render()}catch(err){alert(err.message)}};
 theme.onclick=()=>{state.dark=!state.dark;save();render()};q.oninput=render;env.onchange=()=>{state.environment=env.value;save();render()};
@@ -128,6 +174,9 @@ const portalLinks=['Portal','Models','Rules','Attributes'].map(label=>({
 name:'Pricing '+label,url:new URL('/admin/pricing/'+label.toLowerCase(),base).href,host:'ricohcpqdev2',portal:true
 }));
 for(const link of [...classicLinks,...portalLinks])if(!state.rows.some(r=>r.url===link.url))state.rows.push(link);
+const quotes={name:'Classic Quotes',classic:true,url:new URL('/cpq/commerce/buyside/commerce_manager.jsp?bm_cm_process_id=36244034',base).href};
+if(!state.rows.some(r=>r.url===quotes.url&&!r.fixed))state.rows.push(quotes);
+document.getElementById('quotesLink').onclick=()=>{state.rows.find(r=>r.url===quotes.url&&!r.fixed).time=Date.now();save();if(mode==='Recent')setTimeout(render,100)};
 const pinned=state.rows.find(r=>r.url===classicLinks[0].url);
 
 pin.onclick=()=>{pinned.time=Date.now();save();if(mode==='Recent')setTimeout(render,100)};
