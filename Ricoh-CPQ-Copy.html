@@ -163,6 +163,13 @@ if(!state.tradeInV1){
  state.rows.splice(index<0?state.rows.length:index,0,...additions);
  state.tradeInV1=true;save()
 }
+if(!state.miscPricingV1){
+ for(const name of ['calculatePricing_Misc_BF_c','calculatePricing_Misc_AF_c']){
+  const link=item(name,'Pricing');
+  if(!state.rows.some(r=>!r.fixed&&destination(r)===destination(link)))state.rows.push(link);
+ }
+ state.miscPricingV1=true;save()
+}
 const utilSearch={name:'Util Lib Search',admin:true,url:new URL('/redwood/vp/cx-cpq/application/container/bml',base).href,host:'ricohcpqdev2'};
 if(!state.utilSearchV1){
  const previous=state.rows.find(r=>!r.fixed&&destination(r)===destination(utilSearch));
