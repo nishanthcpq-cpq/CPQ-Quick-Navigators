@@ -177,6 +177,13 @@ if(!state.utilSearchV1){
  else state.rows.push(utilSearch);
  state.utilSearchV1=true;save()
 }
+if(!state.globalSearchV1){
+ const link={name:'Global Search',admin:true,url:new URL('/admin/scripts/search_script.jsp',base).href,host:'ricohcpqdev2'};
+ const previous=state.rows.find(r=>!r.fixed&&destination(r)===destination(link));
+ if(previous)Object.assign(previous,link,{old:false,classic:false,portal:false});
+ else state.rows.push(link);
+ state.globalSearchV1=true;save()
+}
 const classicLinks=[
 ['Save Action','commerce/actions/edit_action.jsp?id=36327757&doc_id=36244074'],
 ['Documents','commerce/documents/list_documents.jsp?process_id=36244034'],
