@@ -43,7 +43,7 @@ function save(){try{localStorage[storageKey]=JSON.stringify(state)}catch{note.te
 function node(p,t,v){let n=document.createElement(t);n.textContent=v;p.append(n);return n}
 function btn(p,v,fn){let b=node(p,'button',v);b.onclick=fn;return b}
 const closed=new Set(), searchClosed=new Set();
-const environments={DEV2:'ricohcpqdev2',STAG:'ricohcpqpoc',DRY:'ricohusamsintstaging',POC:'ricohcpqpoc'};
+const environments={DEV2:'ricohcpqdev2',STAG:'ricohusastaging',DRY:'ricohusamsintstaging',POC:'ricohcpqpoc'};
 for(const label of Object.keys(environments))env.add(new Option(label,label));
 env.value=Object.keys(environments).includes(state.environment)?state.environment:'DEV2';
 function destination(row){
