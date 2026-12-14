@@ -8,7 +8,7 @@ main{max-width:940px;margin:auto;padding:3vw 5vw}header,nav,article,section{disp
 <section><h1 class=grow>CPQ shortcuts</h1><button id=toggleAll aria-controls=list>Collapse all</button><button class=primary id=add>＋ Add shortcut</button></section>
 <section style="margin:0"><input id=q class=grow type=search placeholder="Search shortcuts or categories    /" aria-label=Search><select id=env aria-label=Environment></select></section>
 <nav id=tabs></nav><div id=list></div><section style="margin:24px 0"><button id=backup>Export shortcuts</button><button id=restore>Import shortcuts</button><input type=file id=picker accept=".json" hidden><small>Changes are saved in this browser. Import adds missing links.</small></section><footer id=note>Press / to search and Enter to open the first match in a new tab.</footer></main>
-<dialog id=box><form id=f><h2 id=heading></h2><label>Library variable or CPQ URL<textarea required rows=4 id=entry></textarea></label><label>Display name (optional for libraries)<input id=nickname placeholder="e.g. Quote approvals"></label><label>Group <select id=version><option>New</option><option>Old</option><option>Classic</option><option>Pricing Portal</option></select></label><br><br><label id=catLabel>Category<input required id=category></label><label style="display:block;margin-bottom:16px"><input style="min-width:0;width:auto;margin:0" type=checkbox id=keepHost> Always use the pasted environment</label><button class=primary>Save</button> <button type=button id=cancel>Cancel</button> <button type=button id=del>Delete</button></form></dialog>
+<dialog id=box><form id=f><h2 id=heading></h2><label>Library variable or CPQ URL<textarea required rows=4 id=entry></textarea></label><label>Display name (optional for libraries)<input id=nickname placeholder="e.g. Quote approvals"></label><label>Group <select id=version><option>New</option><option>Old</option><option>Admin</option><option>Classic</option><option>Pricing Portal</option></select></label><br><br><label id=catLabel>Category<input required id=category></label><label style="display:block;margin-bottom:16px"><input style="min-width:0;width:auto;margin:0" type=checkbox id=keepHost> Always use the pasted environment</label><button class=primary>Save</button> <button type=button id=cancel>Cancel</button> <button type=button id=del>Delete</button></form></dialog>
 <script>
 const base='https://ricohcpqdev2.bigmachines.com/cpq/redwood/vp/cx-cpq/application/container/bml/bml-edit?document=transaction&mode=edit&name=getQuoteData_c&process=oraclecpqo&type=commerce';
 function item(s,c,label=""){
@@ -35,7 +35,7 @@ const legacy=[
 ['removePICKUPFEEEDPCodesForTradeInItems_c','Loops over transactionLine.'],
 ['removeREFINANCEEDPCodeForTradeInItems_c']
 ].map(([n,memo],i)=>({...item(n,i<3?'Pricing':i===3?'Approvals':'Trade-in'),memo,old:true}));
-function group(r){if(r.portal)return 'Pricing Portal';if(r.classic)return 'Classic';return (r.old?'Old':'New')+' · '+r.c}
+function group(r){if(r.admin)return 'Admin';if(r.portal)return 'Pricing Portal';if(r.classic)return 'Classic';return (r.old?'Old':'New')+' · '+r.c}
 let state={rows:defaults.slice()},mode='All',editing;
 const storageKey=location.pathname.endsWith("/Ricoh-CPQ-Copy.html")?"ricohBMLCopy1":"ricohBML1";
 try{state=JSON.parse(localStorage[storageKey]||'null')||state}catch{}
@@ -65,8 +65,8 @@ document.getElementById('quotesLink').href=destination(quotes);
 document.getElementById('redwoodAdmin').href=homeLink.href+'uix/r/'+environments[env.value]+'/admin/quote-detail-transaction?target=transactionAction&processid=36244034&documentid=36244074';
 document.title=env.value+' · Ricoh CPQ';
 tabs.replaceChildren();list.replaceChildren();
-for(let m of ['All','New','Old','Classic','Pricing Portal','Favorites','Recent'])btn(tabs,m,()=>{mode=m;render()}).className=m===mode?'on':'';
-let rows=state.rows.filter(r=>(r.name+' '+group(r)+' '+(r.memo||'')).toLowerCase().includes(q.value.trim().toLowerCase())&&(mode==='All'||(mode==='New'&&!r.old&&!r.classic&&!r.portal)||(mode==='Old'&&r.old)||(mode==='Pricing Portal'?r.portal:mode==='Classic'?r.classic:mode==='Recent'?r.time:mode==='Favorites'&&r.star)));
+for(let m of ['All','New','Old','Admin','Classic','Pricing Portal','Favorites','Recent'])btn(tabs,m,()=>{mode=m;render()}).className=m===mode?'on':'';
+let rows=state.rows.filter(r=>(r.name+' '+group(r)+' '+(r.memo||'')).toLowerCase().includes(q.value.trim().toLowerCase())&&(mode==='All'||(mode==='New'&&!r.old&&!r.admin&&!r.classic&&!r.portal)||(mode==='Old'&&r.old)||(mode==='Admin'?r.admin:mode==='Pricing Portal'?r.portal:mode==='Classic'?r.classic:mode==='Recent'?r.time:mode==='Favorites'&&r.star)));
 const anyOpen=()=>Array.from(list.children).some(p=>p.open);
 const syncLabel=()=>{toggleAll.textContent=anyOpen()?'Collapse all':'Expand all'};
 toggleAll.disabled=!rows.length;
@@ -91,14 +91,14 @@ panel.dataset.group=c;
 for(let r of rows.filter(r=>mode==='Recent'||group(r)===c)){
 let p=node(panel,'article','');btn(p,r.star?'★':'☆',()=>{r.star=!r.star;save();render()}).title='Toggle favorite';
 let a=node(p,'a',r.name);a.href=destination(r);a.target='_blank';a.rel='noopener noreferrer';node(a,'span','↗');a.onclick=()=>{r.time=Date.now();save();if(mode==='Recent')setTimeout(render,100)};
-node(p,'small',r.fixed?r.host:env.value);if(r.manual||(!r.classic&&!r.portal))btn(p,'Edit',()=>edit(r));if(r.memo)node(p,'small',r.memo).className='memo'}}}
+node(p,'small',r.fixed?r.host:env.value);if(r.manual||(!r.admin&&!r.classic&&!r.portal))btn(p,'Edit',()=>edit(r));if(r.memo)node(p,'small',r.memo).className='memo'}}}
 function setFields(){
- catLabel.hidden=category.disabled=['Classic','Pricing Portal'].includes(version.value);
+ catLabel.hidden=category.disabled=['Admin','Classic','Pricing Portal'].includes(version.value);
 }
 version.onchange=setFields;
 function edit(r){
  editing=r;
- version.value=r?(r.classic?'Classic':r.portal?'Pricing Portal':r.old?'Old':'New'):['New','Old','Classic','Pricing Portal'].includes(mode)?mode:'New';
+ version.value=r?(r.admin?'Admin':r.classic?'Classic':r.portal?'Pricing Portal':r.old?'Old':'New'):['New','Old','Admin','Classic','Pricing Portal'].includes(mode)?mode:'New';
  heading.textContent=r?'Edit shortcut':'Add shortcut';
  entry.value=r?destination(r):'';
  entry.placeholder='Paste one CPQ URL or enter library names, one per line';
@@ -108,8 +108,8 @@ function edit(r){
  setFields();del.hidden=!r;box.showModal()
 }
 function makeRow(url,label,section,cat,fixed){
- const row=item(url,section==='Classic'||section==='Pricing Portal'?section:cat,label);
- return {...row,manual:true,classic:section==='Classic',portal:section==='Pricing Portal',old:section==='Old',fixed:!!fixed}
+ const row=item(url,section==='Admin'||section==='Classic'||section==='Pricing Portal'?section:cat,label);
+ return {...row,manual:true,admin:section==='Admin',classic:section==='Classic',portal:section==='Pricing Portal',old:section==='Old',fixed:!!fixed}
 }
 backup.onclick=()=>{
  const a=document.createElement('a');
@@ -123,7 +123,7 @@ picker.onchange=async()=>{
  const data=JSON.parse(await picker.files[0].text());
  const seen=new Set(state.rows.map(destination)), added=[];
  for(const row of data){
- const r=makeRow(row.url,row.name,row.classic?'Classic':row.portal?'Pricing Portal':row.old?'Old':'New',row.c||'Pricing',row.fixed);
+ const r=makeRow(row.url,row.name,row.admin?'Admin':row.classic?'Classic':row.portal?'Pricing Portal':row.old?'Old':'New',row.c||'Pricing',row.fixed);
  if(seen.has(destination(r)))continue;
  seen.add(destination(r));r.star=!!row.star;added.push(r)
  }
@@ -162,6 +162,13 @@ if(!state.tradeInV1){
  const index=state.rows.findIndex(r=>r.old||r.classic||r.portal);
  state.rows.splice(index<0?state.rows.length:index,0,...additions);
  state.tradeInV1=true;save()
+}
+const utilSearch={name:'Util Lib Search',admin:true,url:new URL('/redwood/vp/cx-cpq/application/container/bml',base).href,host:'ricohcpqdev2'};
+if(!state.utilSearchV1){
+ const previous=state.rows.find(r=>!r.fixed&&destination(r)===destination(utilSearch));
+ if(previous)Object.assign(previous,utilSearch,{old:false,classic:false,portal:false});
+ else state.rows.push(utilSearch);
+ state.utilSearchV1=true;save()
 }
 const classicLinks=[
 ['Save Action','commerce/actions/edit_action.jsp?id=36327757&doc_id=36244074'],
