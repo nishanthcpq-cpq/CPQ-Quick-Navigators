@@ -208,16 +208,22 @@ if(!state.miscPricingV1){
  }
  state.miscPricingV1=true;save()
 }
-if(!state.runPricingDec15){
+if(!state.runPricingOtherV2){
  const pricingNames=[...otherPricingNames];
- const known=new Set(state.rows.filter(r=>!r.fixed).map(r=>new URL(r.url).searchParams.get('name')).filter(Boolean));
+ const known=new Set();
+ for(const row of state.rows){
+  const name=new URL(row.url).searchParams.get('name');
+  if(!otherPricingNames.has(name))continue;
+  Object.assign(row,{c:'Pricing',old:false,admin:false,classic:false,portal:false});
+  known.add(name);
+ }
  for(const name of pricingNames){
   if(known.has(name))continue;
   const link=item(name,'Pricing');
   if(['calculatePricing_MSDealTotals_c','calculateQuoteSummaryFromPricedLines_c','populatePIMAReportForITS_c','populatePIMAReportForITS1_c'].includes(name))link.memo='Commented out in Run Pricing';
   state.rows.push(link);
  }
- state.runPricingDec15=true;save()
+ state.runPricingOtherV2=true;save()
 }
 const utilSearch={name:'Util Lib Search',admin:true,url:new URL('/redwood/vp/cx-cpq/application/container/bml',base).href,host:'ricohcpqdev2'};
 if(!state.utilSearchV1){
