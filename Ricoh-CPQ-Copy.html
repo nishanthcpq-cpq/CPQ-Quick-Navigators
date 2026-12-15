@@ -163,6 +163,11 @@ if(!state.tradeInV1){
  state.rows.splice(index<0?state.rows.length:index,0,...additions);
  state.tradeInV1=true;save()
 }
+if(!state.tradeInV2){
+ const link=item('calculateTradeInItemData_c','Trade-in');
+ if(!state.rows.some(r=>!r.fixed&&destination(r)===destination(link)))state.rows.push(link);
+ state.tradeInV2=true;save()
+}
 if(!state.miscPricingV1){
  for(const name of ['calculatePricing_Misc_BF_c','calculatePricing_Misc_AF_c']){
   const link=item(name,'Pricing');
