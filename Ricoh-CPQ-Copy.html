@@ -54,6 +54,31 @@ function destination(row){
  u.port='';
  return u.href;
 }
+const otherPricingNames=new Set([
+  "calculatePricingAddRemoveItems_c",
+  "calculatePricingHW_c",
+  "calculatePricing_ITS_SC_c",
+  "calculatePricingIBPITS_c",
+  "finalLinkedItemLibrary_c",
+  "calculatePricing_PromotionsDiscounts_c",
+  "calculatePricing_Header_c",
+  "calculatePricingQuoteSummary_c",
+  "calculateRebateAndContractTerm_c",
+  "populatePIMAReportV2_c",
+  "populatePIMAReportForMPSV2_c",
+  "totalMSMPSPIMAReportV2_c",
+  "populatePIMAReportForITSV2_c",
+  "populatePIMAReportForITS1V2_c",
+  "queryDataTableforPricingRevised_c",
+  "pricingMainBeforeFormulaRevised_c",
+  "pricingQuoteSummaryRevised_c",
+  "commerceValuesReturn_c",
+  "calculatePricing_MSDealTotals_c",
+  "calculateQuoteSummaryFromPricedLines_c",
+  "populatePIMAReportForITS_c",
+  "populatePIMAReportForITS1_c"
+]);
+const isOtherPricing=r=>group(r)==='New · Pricing'&&otherPricingNames.has(new URL(r.url).searchParams.get('name'));
 function render(){
 const folded=q.value.trim()?searchClosed:closed;
 if(!q.value.trim())searchClosed.clear();
@@ -88,8 +113,16 @@ node(head,'small',rows.filter(r=>mode==='Recent'||group(r)===c).length);
 panel.open=!folded.has(c);
 panel.ontoggle=()=>{if(panel.isConnected){if(panel.open)folded.delete(c);else folded.add(c);syncLabel()}};
 panel.dataset.group=c;
-for(let r of rows.filter(r=>mode==='Recent'||group(r)===c)){
-let p=node(panel,'article','');btn(p,r.star?'★':'☆',()=>{r.star=!r.star;save();render()}).title='Toggle favorite';
+let sectionRows=rows.filter(r=>mode==='Recent'||group(r)===c);
+let otherPanel;
+if(c==='New · Pricing') sectionRows=[...sectionRows.filter(r=>!isOtherPricing(r)),...sectionRows.filter(isOtherPricing)];
+for(let r of sectionRows){
+if(c==='New · Pricing'&&isOtherPricing(r)&&!otherPanel){
+ otherPanel=node(panel,'details','');
+ node(otherPanel,'summary','Other');
+ otherPanel.open=true;
+}
+let p=node(otherPanel||panel,'article','');btn(p,r.star?'★':'☆',()=>{r.star=!r.star;save();render()}).title='Toggle favorite';
 let a=node(p,'a',r.name);a.href=destination(r);a.target='_blank';a.rel='noopener noreferrer';node(a,'span','↗');a.onclick=()=>{r.time=Date.now();save();if(mode==='Recent')setTimeout(render,100)};
 node(p,'small',r.fixed?r.host:env.value);if(r.manual||(!r.admin&&!r.classic&&!r.portal))btn(p,'Edit',()=>edit(r));if(r.memo)node(p,'small',r.memo).className='memo'}}}
 function setFields(){
@@ -176,30 +209,7 @@ if(!state.miscPricingV1){
  state.miscPricingV1=true;save()
 }
 if(!state.runPricingDec15){
- const pricingNames=[
-  "calculatePricingAddRemoveItems_c",
-  "calculatePricingHW_c",
-  "calculatePricing_ITS_SC_c",
-  "calculatePricingIBPITS_c",
-  "finalLinkedItemLibrary_c",
-  "calculatePricing_PromotionsDiscounts_c",
-  "calculatePricing_Header_c",
-  "calculatePricingQuoteSummary_c",
-  "calculateRebateAndContractTerm_c",
-  "populatePIMAReportV2_c",
-  "populatePIMAReportForMPSV2_c",
-  "totalMSMPSPIMAReportV2_c",
-  "populatePIMAReportForITSV2_c",
-  "populatePIMAReportForITS1V2_c",
-  "queryDataTableforPricingRevised_c",
-  "pricingMainBeforeFormulaRevised_c",
-  "pricingQuoteSummaryRevised_c",
-  "commerceValuesReturn_c",
-  "calculatePricing_MSDealTotals_c",
-  "calculateQuoteSummaryFromPricedLines_c",
-  "populatePIMAReportForITS_c",
-  "populatePIMAReportForITS1_c"
-];
+ const pricingNames=[...otherPricingNames];
  const known=new Set(state.rows.filter(r=>!r.fixed).map(r=>new URL(r.url).searchParams.get('name')).filter(Boolean));
  for(const name of pricingNames){
   if(known.has(name))continue;
