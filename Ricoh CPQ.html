@@ -175,6 +175,40 @@ if(!state.miscPricingV1){
  }
  state.miscPricingV1=true;save()
 }
+if(!state.runPricingDec15){
+ const pricingNames=[
+  "calculatePricingAddRemoveItems_c",
+  "calculatePricingHW_c",
+  "calculatePricing_ITS_SC_c",
+  "calculatePricingIBPITS_c",
+  "finalLinkedItemLibrary_c",
+  "calculatePricing_PromotionsDiscounts_c",
+  "calculatePricing_Header_c",
+  "calculatePricingQuoteSummary_c",
+  "calculateRebateAndContractTerm_c",
+  "populatePIMAReportV2_c",
+  "populatePIMAReportForMPSV2_c",
+  "totalMSMPSPIMAReportV2_c",
+  "populatePIMAReportForITSV2_c",
+  "populatePIMAReportForITS1V2_c",
+  "queryDataTableforPricingRevised_c",
+  "pricingMainBeforeFormulaRevised_c",
+  "pricingQuoteSummaryRevised_c",
+  "commerceValuesReturn_c",
+  "calculatePricing_MSDealTotals_c",
+  "calculateQuoteSummaryFromPricedLines_c",
+  "populatePIMAReportForITS_c",
+  "populatePIMAReportForITS1_c"
+];
+ const known=new Set(state.rows.filter(r=>!r.fixed).map(r=>new URL(r.url).searchParams.get('name')).filter(Boolean));
+ for(const name of pricingNames){
+  if(known.has(name))continue;
+  const link=item(name,'Pricing');
+  if(['calculatePricing_MSDealTotals_c','calculateQuoteSummaryFromPricedLines_c','populatePIMAReportForITS_c','populatePIMAReportForITS1_c'].includes(name))link.memo='Commented out in Run Pricing';
+  state.rows.push(link);
+ }
+ state.runPricingDec15=true;save()
+}
 const utilSearch={name:'Util Lib Search',admin:true,url:new URL('/redwood/vp/cx-cpq/application/container/bml',base).href,host:'ricohcpqdev2'};
 if(!state.utilSearchV1){
  const previous=state.rows.find(r=>!r.fixed&&destination(r)===destination(utilSearch));
