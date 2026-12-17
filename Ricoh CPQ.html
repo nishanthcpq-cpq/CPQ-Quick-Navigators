@@ -251,10 +251,12 @@ name:'Pricing '+label,url:new URL('/admin/pricing/'+label.toLowerCase(),base).hr
 }));
 for(const link of [...classicLinks,...portalLinks])if(!state.rows.some(r=>r.url===link.url))state.rows.push(link);
 const tradeInQuotes=[
- ['New Pricing','505261533'],
- ['Old Pricing','505261935']
-].map(([c,id])=>({
- name:'Trade-in',c,quote:true,fixed:true,host:'DEV2',
+ ['New Pricing','Trade-in','505261533'],
+ ['New Pricing','HW','505265075'],
+ ['Old Pricing','Trade-in','505261935'],
+ ['Old Pricing','HW','505265083']
+].map(([c,name,id])=>({
+ name,c,quote:true,fixed:true,host:'DEV2',
  url:new URL('/redwood/vp/cx-cpq/application/container/quotes/quotes-detail?id='+id+'&mode=live&processVariableName=oraclecpqo',base).href
 }));
 for(const quote of tradeInQuotes){
