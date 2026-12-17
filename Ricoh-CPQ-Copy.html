@@ -6,7 +6,7 @@ main{max-width:940px;margin:auto;padding:3vw 5vw}header,nav,article,section{disp
 .memo{flex-basis:100%;padding:0 12px 6px 48px;overflow-wrap:anywhere}article{padding:5px}a{font-size:14px}nav{gap:4px}details{margin:12px 0}summary{cursor:pointer;padding:13px 15px;border-radius:9px;background:var(--card);border:1px solid var(--line);font-weight:650;color:var(--ink)}summary::marker{color:var(--blue)}summary:hover{border-color:var(--blue)}summary small{float:right;color:var(--blue)}nav button.bulk{font-size:13px;color:var(--blue)}nav .bulk:first-of-type{margin-left:auto}nav{margin-bottom:16px}#quotesLink,#pin,#redwoodAdmin{flex:none;min-width:0;font:600 14px system-ui;border-radius:9px}#pin[hidden]{display:none}</style>
 <main><header><i>&lt;/&gt;</i><b class=grow>RICOH CPQ</b><a id=homeLink target=_blank rel=noopener style="flex:none;font:14px system-ui;color:var(--blue)"></a><a id=quotesLink class=primary target=_blank rel=noopener>Classic Quotes ↗</a><a id=pin class=primary target=_blank rel=noopener>Save Action ↗</a><a id=redwoodAdmin class=primary target=_blank rel=noopener>Redwood Admin ↗</a><button id=theme aria-label="Switch theme">◐</button></header>
 <section><h1 class=grow>CPQ shortcuts</h1><button id=toggleAll aria-controls=list>Collapse all</button><button class=primary id=add>＋ Add shortcut</button></section>
-<section style="margin:0"><input id=q class=grow type=search placeholder="Search shortcuts or categories    /" aria-label=Search><select id=env aria-label=Environment></select></section>
+<section style="margin:0"><input id=q class=grow type=search placeholder="Search all shortcuts and library names    /" aria-label=Search><select id=env aria-label=Environment></select></section>
 <nav id=tabs></nav><div id=list></div><section style="margin:24px 0"><button id=backup>Export shortcuts</button><button id=restore>Import shortcuts</button><input type=file id=picker accept=".json" hidden><small>Changes are saved in this browser. Import adds missing links.</small></section><footer id=note>Press / to search and Enter to open the first match in a new tab.</footer></main>
 <dialog id=box><form id=f><h2 id=heading></h2><label>Library variable or CPQ URL<textarea required rows=4 id=entry></textarea></label><label>Display name (optional for libraries)<input id=nickname placeholder="e.g. Quote approvals"></label><label>Group <select id=version><option>New</option><option>Old</option><option>Admin</option><option>Classic</option><option>Pricing Portal</option></select></label><br><br><label id=catLabel>Category<input required id=category></label><label style="display:block;margin-bottom:16px"><input style="min-width:0;width:auto;margin:0" type=checkbox id=keepHost> Always use the pasted environment</label><button class=primary>Save</button> <button type=button id=cancel>Cancel</button> <button type=button id=del>Delete</button></form></dialog>
 <script>
@@ -91,7 +91,7 @@ document.getElementById('redwoodAdmin').href=homeLink.href+'uix/r/'+environments
 document.title=env.value+' · Ricoh CPQ';
 tabs.replaceChildren();list.replaceChildren();
 for(let m of ['All','New','Old','Quotes','Admin','Classic','Pricing Portal','Favorites','Recent'])btn(tabs,m,()=>{if(m==='Quotes'&&mode!=='Quotes'){q.value='';closed.delete('New Pricing');closed.delete('Old Pricing')}mode=m;render()}).className=m===mode?'on':'';
-let rows=state.rows.filter(r=>(r.name+' '+group(r)+' '+(r.memo||'')).toLowerCase().includes(q.value.trim().toLowerCase())&&(mode==='All'||(mode==='New'&&!r.quote&&!r.old&&!r.admin&&!r.classic&&!r.portal)||(mode==='Old'&&r.old)||(mode==='Quotes'?r.quote:mode==='Admin'?r.admin:mode==='Pricing Portal'?r.portal:mode==='Classic'?r.classic:mode==='Recent'?r.time:mode==='Favorites'&&r.star)));
+let rows=state.rows.filter(r=>(r.name+' '+(new URL(r.url).searchParams.get('name')||'')+' '+group(r)+' '+(r.memo||'')).toLowerCase().includes(q.value.trim().toLowerCase())&&(mode==='All'||(mode==='New'&&!r.quote&&!r.old&&!r.admin&&!r.classic&&!r.portal)||(mode==='Old'&&r.old)||(mode==='Quotes'?r.quote:mode==='Admin'?r.admin:mode==='Pricing Portal'?r.portal:mode==='Classic'?r.classic:mode==='Recent'?r.time:mode==='Favorites'&&r.star)));
 const anyOpen=()=>Array.from(list.children).some(p=>p.open);
 const syncLabel=()=>{toggleAll.textContent=anyOpen()?'Collapse all':'Expand all'};
 toggleAll.disabled=!rows.length;
@@ -177,7 +177,7 @@ for(const r of batch){
 }
 if(editing)Object.assign(editing,batch[0]);else state.rows.push(...batch);
 save();box.close();q.value='';mode='All';render()}catch(err){alert(err.message)}};
-theme.onclick=()=>{state.dark=!state.dark;save();render()};q.oninput=render;env.onchange=()=>{state.environment=env.value;save();render()};
+theme.onclick=()=>{state.dark=!state.dark;save();render()};q.oninput=()=>{if(q.value.trim())mode="All";searchClosed.clear();render()};env.onchange=()=>{state.environment=env.value;save();render()};
 document.onkeydown=e=>{if(box.open)return;if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Enter'&&document.activeElement===q)list.querySelector('details[open] a')?.click()};
 if(!state.v2){
  for(const r of defaults.slice(3,8))if(!state.rows.some(x=>x.url===r.url))state.rows.push(r);
