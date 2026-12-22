@@ -265,13 +265,26 @@ for(const quote of tradeInQuotes){
  else state.rows.push(quote);
 }
 const performanceLinks=[
- ['Download','/admin/bulkservices/list_filter_fields.jsp'],
+ ['Download','/admin/bulkservices/list_entities.jsp'],
  ['Performance Logs','/admin/pages/performanceLogsList']
 ];
+const previousDownloadUrl=new URL('/admin/bulkservices/list_filter_fields.jsp',base).href;
 for(const [name,path] of performanceLinks){
  const url=new URL(path,base).href;
  const saved=state.rows.find(row=>row.url===url&&!row.fixed);
- if(saved)Object.assign(saved,{name,performance:true,old:false,admin:false,classic:false,portal:false});
+ if(name==='Download'){
+  const previous=state.rows.find(row=>row.performance&&!row.fixed&&row.url===previousDownloadUrl);
+  if(previous){
+   if(saved){
+    saved.star=!!(saved.star||previous.star);
+    saved.time=Math.max(saved.time||0,previous.time||0);
+    state.rows=state.rows.filter(row=>row!==previous);
+   }else previous.url=url;
+   save();
+  }
+ }
+ const current=state.rows.find(row=>row.url===url&&!row.fixed);
+ if(current)Object.assign(current,{name,performance:true,old:false,admin:false,classic:false,portal:false});
  else state.rows.push({name,url,performance:true});
 }
 const quotes={name:'Classic Quotes',classic:true,url:new URL('/cpq/commerce/buyside/commerce_manager.jsp?bm_cm_process_id=36244034',base).href};
