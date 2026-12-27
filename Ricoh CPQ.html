@@ -206,7 +206,7 @@ function trusted(u){
  return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&(u.hostname.endsWith('.bigmachines.com')||hosts.includes(u.hostname));
 }
 function tabOf(r){return belongsToQuick(r)?quickTab:r.customTab||(r.quote?'Quotes':r.admin?'Admin':r.classic?'Classic':r.portal?'Pricing Portal':r.old?'Old':'New')}
-function group(r){return belongsToQuick(r)?quickTab:r.customTab?r.customTab+' · '+r.c:r.quote?r.c:['New','Old'].includes(tabOf(r))?tabOf(r)+' · '+r.c:tabOf(r)}
+function group(r){return belongsToQuick(r)?(isRicoh&&/^quick[\s_-]*links?$/i.test(quickTab)?'Performance':quickTab):r.customTab?r.customTab+' · '+r.c:r.quote?r.c:['New','Old'].includes(tabOf(r))?tabOf(r)+' · '+r.c:tabOf(r)}
 
 const base='https://ricohcpqdev2.bigmachines.com/cpq/redwood/vp/cx-cpq/application/container/bml/bml-edit?document=transaction&mode=edit&name=getQuoteData_c&process=oraclecpqo&type=commerce';
 function item(s,c,label=""){
@@ -309,7 +309,7 @@ drawHeader();showTools();
 tabs.replaceChildren();list.replaceChildren();
 for(let m of ['All',...profile.tabs])btn(tabs,m,()=>{q.value='';closed.clear();mode=m;render()}).className=m===mode?'on':'';
 if(mode==='Dev Tools')return;
-let rows=state.rows.filter(r=>(r.name+' '+r.url+' '+group(r)+' '+(r.memo||'')).toLowerCase().includes(q.value.trim().toLowerCase())&&(mode==='All'||(mode==='Recent'?r.time:mode==='Favorites'?r.star:mode==='Actions'?isAction(r):tabOf(r)===mode)));
+let rows=state.rows.filter(r=>(r.name+' '+r.url+' '+tabOf(r)+' '+group(r)+' '+(r.memo||'')).toLowerCase().includes(q.value.trim().toLowerCase())&&(mode==='All'||(mode==='Recent'?r.time:mode==='Favorites'?r.star:mode==='Actions'?isAction(r):tabOf(r)===mode)));
 const anyOpen=()=>Array.from(list.children).some(p=>p.open);
 const syncLabel=()=>{toggleAll.textContent=anyOpen()?'Collapse all':'Expand all'};
 toggleAll.disabled=!rows.length;
@@ -746,7 +746,7 @@ function offerRecovery(){
     state.rows.push({...row,performance:true,customTab:''});
     save();
    }
-   closed.delete(quickTab);render();
+   closed.delete(group(row));render();
   });
  }
 }
