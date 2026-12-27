@@ -1,0 +1,134 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>CPQ JSON Lab</title>
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="connect-src 'none'; worker-src blob:"><style>*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#183149;font:15px system-ui}header,div,nav,aside{display:flex;align-items:center;gap:10px}header{background:#102539;color:white;padding:16px 4%;font-size:20px}b{background:#63e2cb;color:#102539;border-radius:9px;padding:6px 9px;font: bold 20px monospace}small{margin-left:auto;font-size:13px;color:#85e1cf}main{width:92%;margin:auto;max-width:1700px}nav{margin:20px 0;border-bottom:1px solid #ccd6df}button,select,input,textarea{font:inherit;border:1px solid #cbd6df;border-radius:7px;padding:8px 11px;background:white;color:inherit}button,summary,select{cursor:pointer;font-size:14px;font-weight:550}button:hover{background:#dcfaf4}nav button{border:none;background:none;border-radius:0;padding:13px}.on{color:#00786e;border-bottom:3px solid}.go,.go:hover{background:#00776c;color:white;padding:10px 20px}.go:hover{background:#045d55}article{background:white;border:1px solid #d8e0e8;border-radius:12px;padding:17px;flex:1;min-width:0}aside{align-items:stretch;gap:16px;margin:16px 0}div{font-weight:650;flex-wrap:wrap;min-height:42px}i,div>label:first-child{margin-right:auto}textarea,#path,#val{font:14px/1.6 Consolas,monospace}textarea,#path{width:100%;margin-top:12px;padding:15px;background:#f8fafc}textarea{resize:vertical;height:50vh;white-space:pre}#out,#code{background:#12283b;color:#b9f5e4}#logs{height:19vh}footer,p,details{margin:12px 0 0;font:14px/1.6 system-ui;color:#506780}details{margin-bottom:35px}#examples{margin-top:10px}table{width:100%;text-align:left;font-size:14px;border-collapse:collapse}td,th{padding:11px;border-bottom:1px solid #dbe3ea}th{background:#e6f6f3}#report{overflow:auto;margin-top:15px}#val{max-width:220px}@media(max-width:760px){aside{display:block}article{margin-bottom:12px}textarea{height:35vh}}
+
+main{width:96%}nav{flex-wrap:wrap}article{padding:12px}header{padding:12px 2%}
+textarea{height:42vh}button{cursor:pointer}#path,select,button{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:760px){header{font-size:16px}textarea{height:30vh}}
+</style>
+<header><b>{ }</b><strong>CPQ JSON Lab</strong><small>● &nbsp; Local only</small></header>
+<main>
+<nav><button class="on">Path explorer</button><button>BML benchmark</button><button>Performance logs</button></nav>
+<section>
+<article><div><label for="path">JSONPath</label><select id="mode"><option value="get">Get matches</option><option value="check">jsonpathcheck</option><option value="set">jsonpathset</option></select><input id="val" value="0" aria-label="JSON replacement" hidden><button class="go" id="run">▶ &nbsp; Run path</button></div>
+<input id="path" spellcheck="false" aria-label="Path expression">
+<footer id="status" role="status"></footer></article>
+<aside>
+<article><div>JSON input<i></i><button id="demo">Sample</button><button id="big">5,000 lines</button><button id="upload">Open file</button><button id="fmt">Format</button></div><textarea id="src" aria-label="JSON input"></textarea></article>
+<article><div>Output<i></i><button id="copy">Copy</button><button id="save">Save JSON</button><button id="build">Build BML →</button></div><textarea readonly id="out" aria-label="Output"></textarea></article>
+</aside>
+<details><summary>Path examples and limits</summary><p>Click a sample path to try it on your input. Ctrl + Enter runs a query. Set takes a JSON value such as 0, true or "Cash" and updates existing matches on a copy.</p><div id="examples"></div><p>Supports dot keys, quoted keys, indexes, wildcard, recursive keys, comparisons, logical groups, in / nin and regex. Browser results use JavaScript types and regex. Confirm behavior in CPQ, especially nulls, large numbers and missing fields.</p></details>
+</section>
+<section hidden>
+<article><div>Benchmark setup<i></i><label>Input <select id="source"><option>lineDetailsJSON variable</option><option>Embed current JSON</option></select></label><label>Trials <select id="trials"><option>1</option><option selected>3</option><option>5</option><option>10</option></select></label><button class="go" id="bcopy">Copy BML</button></div>
+<p id="info"></p><textarea readonly id="code" aria-label="BML snippet"></textarea>
+<p>Run in a test BML function with a JSON object input named lineDetailsJSON or choose Embed for small samples. Keep your function’s return statement. Copy the debugger print output into Performance logs. Only compare Get and Loop when counts and values agree. Check tests existence and Set measures writes on a fresh copy.</p></article>
+</section>
+<section hidden><article><div>CPQ print output<i></i><button id="filelog">Open log</button><button id="csv">Export CSV</button><button class="go" id="review">Analyze logs</button></div>
+<textarea id="logs" placeholder="Paste debugger output containing JLAB|… records here" aria-label="CPQ log"></textarea><p id="note">Timings come from BML only. Keep runs from different quotes separate.</p><div id="report"></div></article></section>
+<input type="file" hidden id="file">
+</main><script>
+const engine=URL.createObjectURL(new Blob(["const fail=m=>{throw Error(m)},str=JSON.stringify\nfunction parse(s){\n let i=0\n function take(re){while(/\\s/.test(s[i]||''))i++;const m=s.slice(i).match(re);if(m){i+=m[0].length;return m[0]}}\n function need(re){return take(re)||fail('Unexpected path at character '+(i+1))}\n function key(){const t=need(/^(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*')/);return t[0]=='\"'?JSON.parse(t):t.slice(1,-1).replace(/\\\\(['\\\\])/g,'$1')}\n const name=()=>need(/^[\\w$-]+/)\n function atom(){\n if(take(/^\\(/)){const a=or();need(/^\\)/);return a}\n need(/^@/);let keys=[]\n while(true){if(take(/^\\./))keys.push(name());else if(take(/^\\[/)){keys.push(take(/^\\d+/)??key());need(/^\\]/)}else break}\n const op=take(/^(?:==|!=|<=|>=|<|>|=~|nin\\b|in\\b)/)\n const get=x=>keys.reduce((v,k)=>v!=null&&Object.hasOwn(v,k)?v[k]:undefined,x)\n if(!op)return x=>get(x)!==undefined\n function literal(){const v=take(/^(?:true|false|null|-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)/);return v?JSON.parse(v):key()}\n let b\n if(op=='=~'){const t=need(/^\\/(?:\\\\.|[^/\\\\])*\\/[imsu]*/);let j=t.lastIndexOf('/');b=new RegExp(t.slice(1,j),t.slice(j+1))}\n else if(op=='in'||op=='nin'){need(/^\\[/);b=[];if(!take(/^\\]/)){do{b.push(literal())}while(take(/^,/));need(/^\\]/)}}else b=literal()\n const f=x=>{const a=get(x);if(a===undefined)return false\n switch(op){case '==':return a===b;case '!=':return a!==b;case '<':return a<b;case '>':return a>b;case '<=':return a<=b;case '>=':return a>=b;case 'in':return b.includes(a);case 'nin':return !b.includes(a);case '=~':return typeof a=='string'&&b.test(a)}}\n if(keys.length==1&&['==','!=','<','>','<=','>='].includes(op)&&b!==null)f.test=[keys[0],op,b]\n return f\n }\n function and(){let a=[atom()];while(take(/^&&/))a.push(atom());return a.length==1?a[0]:x=>a.every(f=>f(x))}\n function or(){let a=[and()];while(take(/^\\|\\|/))a.push(and());return a.length==1?a[0]:x=>a.some(f=>f(x))}\n need(/^\\$/);let steps=[]\n while(s.slice(i).trim()){\n if(take(/^\\.\\./))steps.push({deep:take(/^\\*/)||name()})\n else if(take(/^\\./))steps.push(take(/^\\*/)?{all:true}:{key:name()})\n else {need(/^\\[/)\n if(take(/^\\?/)){need(/^\\(/);steps.push({filter:or()});need(/^\\)/)}\n else if(take(/^\\*/))steps.push({all:true})\n else steps.push({key:take(/^-?\\d+/)??key()})\n need(/^\\]/)}\n }return steps\n}\nfunction execute(data,steps){\n let refs=[{p:{root:data},k:'root'}]\n for(const t of steps){\n let next=[]\n function walk(p){\n if(!p||typeof p!='object')return\n if(t.key!==undefined){let k=t.key;if(Array.isArray(p)&&Number(k)<0)k=p.length+Number(k);if(Object.hasOwn(p,k)&&!(Array.isArray(p)&&k=='length'))next.push({p,k});return}\n for(const k of Object.keys(p)){\n if(t.all||t.deep=='*'||t.deep===k||t.filter?.(p[k]))next.push({p,k})\n if(t.deep)walk(p[k])\n }}\n for(const {p,k} of refs)walk(p[k]);refs=next\n }return refs\n}\nfunction loop(data,steps){\n const [a,b,c]=steps,rows=data[a?.key]\n if(!a?.key||!Array.isArray(rows)||!rows.length||steps.length>3||!(b?.all||b?.filter?.test)||(c&&!c.key)||!rows.every(r=>r&&typeof r=='object'&&!Array.isArray(r)))return\n function read(k){\n const type=typeof rows[0][k]\n if(!['boolean','string','number'].includes(type)||!rows.every(r=>Object.hasOwn(r,k)&&typeof r[k]==type))throw Error()\n return 'jsonget(jlRow, '+str(k)+', \"'+(type=='number'?'float':type)+'\")'\n }\n try{\n let cond=''\n if(b.filter){let [k,op,v]=b.filter.test;if(typeof rows[0][k]!=typeof v||typeof v!='number'&&!['==','!='].includes(op))return\n cond=read(k)+' '+(op=='!='?'<>':op)+' '+str(v)}\n const push='jsonarrayappend(jlLoop, '+(c?read(c.key):'jlRow')+');'\n return 'jlLoop = jsonarray();\\njlRows = jsonget(jlData, '+str(a.key)+', \"jsonarray\");\\nfor jlIndex in range(jsonarraysize(jlRows)) {\\n    jlRow = jsonarrayget(jlRows, jlIndex, \"json\");\\n    '+(cond?'if ('+cond+') {\\n        '+push+'\\n    }':push)+'\\n}'\n }catch{return}\n}\nonmessage=({data:{src,path,mode,val}})=>{\n try{\n const data=JSON.parse(src),steps=parse(path),start=performance.now(),refs=execute(data,steps)\n let output=refs.map(({p,k})=>p[k])\n if(mode=='check')output=!!refs.length\n if(mode=='set'){\n if(!steps.length)fail('Choose a field to update.')\n const replacement=JSON.parse(val)\n for(const {p,k} of refs)p[k]=replacement\n output=data\n }\n const ms=(performance.now()-start).toFixed(2)\n postMessage({output:str(output,null,2),count:refs.length,ms,loop:loop(JSON.parse(src),steps),object:!!data&&typeof data=='object'&&!Array.isArray(data)})\n }catch(e){postMessage({error:e.message})}\n}\n"],{type:'text/javascript'}))
+const $=id=>document.getElementById(id),str=JSON.stringify
+const tabs=[...document.querySelectorAll('nav button')]
+function show(n){tabs.forEach((t,i)=>{t.classList.toggle('on',n===i);document.querySelectorAll('section')[i].hidden=n!==i})}
+tabs.forEach((t,i)=>t.onclick=()=>{show(i);if(i==1)run()})
+document.querySelectorAll('textarea').forEach(t=>t.spellcheck=false)
+let worker,timer,last,records=[]
+function reset(){
+ worker?.terminate();clearTimeout(timer);last=null
+ $('out').value=$('code').value='';$('status').textContent='Run to refresh results.';$('info').textContent=''
+ $('val').hidden=$('mode').value!='set'
+}
+for(const id of ['src','path','val','mode'])$(id).oninput=reset
+function run(){
+ reset()
+ const args=Object.fromEntries(['src','path','val','mode'].map(k=>[k,$(k).value]))
+ $('status').textContent=$('info').textContent='Running locally…'
+ worker=new Worker(engine)
+ const error=m=>{reset();$('status').textContent=$('info').textContent=m}
+ timer=setTimeout(()=>error('Stopped after 10 seconds. Narrow the query.'),10000)
+ worker.onerror=e=>error(e.message)
+ worker.onmessage=({data:d})=>{
+ clearTimeout(timer);worker.terminate()
+ if(d.error)return error(d.error)
+ last={...d,...args}
+ $('out').value=d.output
+ $('status').textContent=d.count+' matches   ·   '+d.ms+' ms in browser   ·   '+(args.mode=='set'?'Updated copy. Original unchanged.':'Ctrl + Enter to rerun')
+ generate()
+ }
+ worker.postMessage(args)
+}
+$('run').onclick=run
+document.onkeydown=e=>{if(e.ctrlKey&&e.key=='Enter'&&!document.querySelector('section').hidden)run()}
+$('build').onclick=()=>tabs[1].click()
+function sample(n){
+ $('src').value=str({header:{acquisitionType_t:'Cash'},lineDetails:Array.from({length:n},(_,i)=>({_document_number:String(i+2),_part_number:i%3?'419420':'EFEE',_price_quantity:i%5+1,extNetPrice_l:(i%5+1)*(i%3?200:5) }))},null,2)
+ $('path').value="$.lineDetails[?(@._part_number != 'EFEE')].extNetPrice_l"
+ $('mode').value='get';run()
+}
+$('demo').onclick=()=>sample(6);$('big').onclick=()=>sample(5000)
+$('fmt').onclick=()=>{try{$('src').value=str(JSON.parse($('src').value),null,2);run()}catch(e){$('status').textContent=e.message}}
+for(const p of ['$.header.acquisitionType_t','$.lineDetails[*]._part_number',"$.lineDetails[?(@._price_quantity >= 2 && @._part_number != 'EFEE')]","$..extNetPrice_l"]){
+ const b=document.createElement('button');b.textContent=p;b.onclick=()=>{$('path').value=p;run()};$('examples').append(b)
+}
+for(const [button,target] of [['upload','src'],['filelog','logs']])$(button).onclick=()=>{
+ const f=$('file');f.value='';f.onchange=async()=>{if(f.files[0]){$(target).value=await f.files[0].text();target=='src'?run():review()}};f.click()
+}
+for(const [button,target] of [['copy','out'],['bcopy','code']])$(button).onclick=async()=>{
+ if(!$(target).value)return
+ try{await navigator.clipboard.writeText($(target).value);const b=$(button),old=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=old,1100)}catch{$(target).select();alert('Press Ctrl+C to copy the selection.')}
+}
+function download(name,value){
+ if(!value)return
+ let a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([value]));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+$('save').onclick=()=>download('matches.json',$('out').value)
+function generate(){
+ if(!last)return
+ const {src,path,loop,mode,val,object}=last,embed=$('source').selectedIndex
+ $('code').value=''
+ if(!object){$('info').textContent='BML requires an object root. Wrap an array in {"lineDetails": [...] } and adjust the path.';return}
+ if(embed&&src.length>30000){$('info').textContent='Use the lineDetailsJSON variable for inputs above 30,000 characters.';return}
+ let hash=0; const key=path+mode+val+src; for(let i=0;i<key.length;i++)hash=(31*hash+key.charCodeAt(i))|0; const tag='Q'+Math.abs(hash)
+ let info=tag+' · '+path+' · '+(loop?'Loop generated for this sample schema.':'Loop omitted. Use a top-level array with [*] or one simple comparison and optional scalar field. All rows need consistent types.')
+ let code='// CPQ JSON Lab | test function body\njlData = '+(embed?'json('+str(src)+')':'lineDetailsJSON')+';\njlPath = '+str(path)+';\njlRun = string(getcurrenttimeinmillis());\nfor jlTrial in range('+$('trials').value+') {\n'
+ function timed(op,body,result){
+ code+='    jlStart = getcurrenttimeinmillis();\n    '+body.replaceAll('\n','\n    ')+'\n    jlMs = getcurrenttimeinmillis() - jlStart;\n    print "JLAB|'+tag+'|" + jlRun + "|'+op+'|" + string(jlTrial + 1) + "|" + string(jlMs) + "|" + '+result+' + "|END";\n\n'
+ }
+ timed('Get','jlGet = jsonpathgetmultiple(jlData, jlPath);','string(jsonarraysize(jlGet))')
+ if(loop)timed('Loop',loop,'string(jsonarraysize(jlLoop))')
+ timed('Check','jlFound = jsonpathcheck(jlData, jlPath);','string(jlFound)')
+ if(mode=='set'){
+ const v=JSON.parse(val)
+ if(v===null||typeof v=='object'||!last.count)info+=' Set omitted. Select existing fields and supply a scalar replacement.'
+ else{
+ code+='    jlCopy = json(jsontostr(jlData));\n'
+ timed('Set','jsonpathset(jlCopy, jlPath, '+str(v)+');','"done"')
+ }}
+ else info+=' Select jsonpathset in the explorer to include a write test.'
+ $('info').textContent=info;$('code').value=code+'}\n'
+}
+$('trials').onchange=$('source').onchange=generate
+function review(){
+ const groups=new Map(),box=$('report');box.replaceChildren();records=[]
+ for(const m of $('logs').value.matchAll(/JLAB\|(Q\d+)\|(\d+)\|(Get|Loop|Check|Set)\|(\d+)\|(\d+)\|(\d+|true|false|done)\|END/gi)){
+ const [,tag,id,op,t,ms,result]=m,key=[tag,id,op].join(' ')
+ records.push([tag,id,op,t,ms,result])
+ if(!groups.has(key))groups.set(key,[])
+ groups.get(key).push({ms:+ms,result})
+ }
+ $('note').textContent=records.length?records.length+' timing records. Times in milliseconds. A zero may mean the operation took less than one clock tick.':'No complete JLAB records found. Paste the print output from the generated snippet.'
+ if(!records.length)return
+ const table=document.createElement('table');box.append(table)
+ function row(values,kind='td'){const tr=table.insertRow();for(const v of values){const cell=document.createElement(kind);cell.textContent=v;tr.append(cell)}}
+ row(['Query','Run','Operation','Trials','Min','Median','Mean','Max','Result / count'],'th')
+ for(const [key,list] of groups){
+ const times=list.map(r=>r.ms).sort((a,b)=>a-b),n=times.length
+ row([...key.split(' '),n,times[0],(times[Math.floor(n/2)]+times[Math.floor((n-1)/2)])/2,(times.reduce((a,b)=>a+b)/n).toFixed(2),times[n-1],[...new Set(list.map(r=>r.result))].join(', ')])
+ }
+}
+$('logs').oninput=()=>{records=[];$('report').replaceChildren();$('note').textContent='Analyze to refresh.'}
+$('review').onclick=review
+$('csv').onclick=()=>{review();if(records.length)download('cpq-timings.csv','query,run,operation,trial,ms,result\n'+records.map(r=>r.join(',')).join('\n'))}
+sample(6)
+</script>
