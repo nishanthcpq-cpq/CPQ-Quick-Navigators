@@ -1,10 +1,85 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="refresh" content="0; url=./Ricoh%20CPQ.html">
-  <title>Ricoh CPQ</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose a client · CPQ Navigator</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6fa;color:#182640;font:16px system-ui,sans-serif}
+main{width:min(540px,90vw);margin:clamp(48px,14vh,150px) auto 64px}
+header{display:flex;align-items:center;gap:12px;font-size:16px;font-weight:650}
+.mark{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:#304dc1;color:white;font:bold 16px monospace}
+h1{font-size:clamp(30px,6vw,38px);letter-spacing:-1.3px;margin:36px 0 22px}
+#clients{display:grid;gap:12px}
+button{display:flex;align-items:center;gap:16px;width:100%;padding:18px;text-align:left;font:650 18px system-ui;color:inherit;cursor:pointer;border:1px solid #dae1ec;border-radius:16px;background:white;box-shadow:0 3px 9px #1c2f5905}
+button:hover,button:focus-visible{border-color:#536cd8;box-shadow:0 4px 16px #21368412}
+button:focus-visible{outline:3px solid #abbafa;outline-offset:3px}
+button::after{content:'→';margin-left:auto;color:#3356cb;font-size:24px;font-weight:400}
+.badge{display:grid;place-items:center;flex:0 0 46px;height:46px;border-radius:13px;background:color-mix(in srgb,var(--accent) 12%,white);border:1px solid color-mix(in srgb,var(--accent) 24%,white);font-size:19px}
+.name{overflow-wrap:anywhere}
+p{color:#556681;line-height:1.6;font-size:14px}
+</style>
 </head>
-<body><a href="./Ricoh%20CPQ.html">Open Ricoh CPQ</a></body>
+<body>
+<main>
+<header><span class="mark" aria-hidden="true">&lt;/&gt;</span>CPQ Navigator</header>
+<h1>Choose a client</h1>
+<div id="clients"></div>
+<p id="warning" role="status" hidden></p>
+<noscript>Enable JavaScript to select a client.</noscript>
+</main>
+<script>
+const key='cpqNavigator.sites.v1';
+const list=document.getElementById('clients');
+const warning=document.getElementById('warning');
+function registry(){
+ const raw=localStorage.getItem(key);
+ if(raw===null)return null;
+ const data=JSON.parse(raw);
+ if(!Array.isArray(data?.sites)||!data.sites.length||data.sites.some(s=>!s?.id||!s.name))throw Error();
+ return data;
+}
+function choose(id){
+ try{
+  const data=registry();
+  if(data){
+   if(!data.sites.some(s=>s.id===id)){renderClients();return}
+   if(data.active!==id)localStorage.setItem(key,JSON.stringify({...data,active:id}));
+  }else if(id!=='ricoh'){renderClients();return}
+  location.assign('./Ricoh%20CPQ.html');
+ }catch{
+  warning.textContent='Could not select the client. Check browser storage permissions and reload.';
+  warning.hidden=false;
+ }
+}
+function renderClients(){
+ warning.hidden=true;
+ list.replaceChildren();
+ let clients;
+ try{clients=registry()?.sites??[{id:'ricoh',name:'Ricoh'}]}
+ catch{
+  warning.textContent='Saved clients could not be read. Check browser storage permissions and reload.';
+  warning.hidden=false;return;
+ }
+ for(const client of clients){
+  const row=document.createElement('button');
+  const badge=document.createElement('span');
+  badge.className='badge';
+  badge.setAttribute('aria-hidden','true');
+  badge.style.setProperty('--accent',/^#[a-f0-9]{6}$/i.test(client.accent)?client.accent:'#304dc1');
+  badge.textContent=Array.from(client.name.trim())[0]?.toUpperCase()||'•';
+  const label=document.createElement('span');
+  label.className='name';
+  label.textContent=client.name;
+  row.append(badge,label);
+  row.onclick=()=>choose(client.id);
+  list.append(row);
+ }
+}
+renderClients();
+window.addEventListener('pageshow',event=>{if(event.persisted)renderClients()});
+window.addEventListener('storage',event=>{if(!event.key||event.key===key)renderClients()});
+</script>
+</body>
 </html>
