@@ -1,0 +1,729 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="connect-src 'none'"><title>CPQ LogTime</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#182b42;font:14px system-ui}main,header>div{max-width:1320px;margin:auto;padding:22px 4%}header{background:#10253e;color:white}header>div,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}strong{font-size:21px;letter-spacing:-.6px}i{color:#54dbc6;font-style:normal}.push{margin-left:auto}button,input,select,label{border:1px solid #cdd7e2;border-radius:7px;padding:10px 14px;background:white;color:#18314a;font:inherit}button,label{cursor:pointer;font-weight:600}button:hover,label:hover{border-color:#008675}button:disabled{opacity:.52;cursor:default}.primary{background:#00786b;color:white;border-color:#00786b}p,small{color:#546980}#status{min-height:22px}#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin:22px 0}section,article{background:white;border:1px solid #dce3ed;border-radius:12px;overflow:hidden}article{padding:18px}b{display:block;font-size:25px;margin-top:7px}.row.tools{padding:16px}#search{flex:1;min-width:180px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:12px;border-top:1px solid #e6ebf1}th{position:sticky;top:0;background:#edf2f8;color:#486078;font-size:12px}td:nth-child(5){overflow-wrap:anywhere;min-width:210px}td:nth-child(6),td:last-child{color:#00786b;font-weight:600;white-space:nowrap}tr:hover{background:#f3fbfa}.scroll{overflow:auto;max-height:55vh}footer{padding:14px}#source{font-size:13px;color:#bed2e7}#id{width:180px}
+fieldset{border:0;padding:0;margin:0}fieldset label{display:grid;gap:5px;padding:0;border:0;background:none;font-size:12px;color:#50627a}fieldset input,fieldset select{font-size:14px;font-weight:400}fieldset.row{align-items:end;margin-bottom:14px}.rule{padding:0 16px 12px}.rule input{flex:1;min-width:120px}#min{width:125px}#hint{color:#8a4900}#cards{margin:14px 0}.tools{background:#fbfcff}#filters{margin-top:12px}#status{margin-bottom:4px}#hint:empty{display:none}
+#zones{background:#fff;border:1px solid #dae2ec;padding:16px;border-radius:12px;margin-bottom:16px;align-items:center;gap:22px}#zones b{font:600 19px monospace;margin:4px 0;color:#00786b}#site{max-width:min(380px,80vw)}#zones small{display:block}#notice{color:#855300;margin:6px 0}#pair{font-size:13px;color:#465e77;margin:10px 0}#siteTitle{overflow-wrap:anywhere}
+#saved{margin-top:12px}#saved label{cursor:pointer}#saved input[type=checkbox]{accent-color:#00786b;width:19px;height:19px;vertical-align:middle;cursor:pointer}#newName,.savedRow input:first-child{flex:1;min-width:140px}#newName{padding:10px;border:1px solid #cdd7e2;border-radius:7px;font:inherit;resize:vertical}.savedRow{padding:0 18px 8px}.savedRow input:first-child{background:#f6fafb}#names{max-height:245px;overflow:auto}#saved .tools{padding:10px 16px}#summary{color:#00786b;font-weight:600}
+.datetime{display:flex;gap:4px}.datetime input[type=text]{width:215px}.datetime input[type=datetime-local]{width:39px;padding:7px;color:transparent;position:relative}.datetime input::-webkit-calendar-picker-indicator{position:absolute;inset:0;margin:auto;cursor:pointer}
+details{background:white;border:1px solid #dce3ed;border-radius:10px;margin:12px 0;padding:12px}summary{cursor:pointer;color:#00786b;font-weight:600}details input{width:140px}details fieldset{margin-top:12px}#stopLoad{color:#ac3519}#countBox[hidden]{display:none}[hidden],#checkedFetch,#loginHint,#portalNote,#blankNote,#linkNote,#scanSearch,#fetch,#fast,#scan,#portalFetch,#latest,#watch,#older,#stopLoad,#countBox,label:has(#loginPart),label:has(#exactLogin),label:has(#minWhere),label:has(#howMany),label:has(#optsize){display:none!important}
+header .push{background:#73ebd6;border-color:#73ebd6}
+main,header>div{padding:16px 2.4%}#source{overflow-wrap:anywhere;max-width:35%}
+#status{font-weight:600;color:#03675c}input,select{max-width:100%}
+@media(max-width:650px){#cards{grid-template-columns:1fr 1fr}#source{max-width:100%}.row>*{max-width:100%}}
+</style>
+<header><div><strong>CPQ <i>LogTime</i> 2.19</strong><span id="source"></span><label class="push">Import CSV / Excel<input id="file" hidden type=file accept=".csv,.xlsx"></label><button id="export">Export filtered CSV</button></div></header>
+<main><small>Local file analysis · For live CPQ capture, open the LogTime Edge extension from your signed-in quote.</small><fieldset class=row id="zones">
+<div><small>INDIA · IST</small><b id="india"></b></div>
+<div><small id="siteTitle">CPQ SITE</small><b id="siteClock">Choose a zone</b></div>
+<label>Site timezone<select id="site"></select></label>
+<label>Log dates without offset<select id="raw"><option value="UTC">Assume UTC</option><option value="site">Use site time</option></select></label>
+<div><small id="notice"></small><small>Clocks use your device time. No clock requests to CPQ.</small></div></fieldset><details><summary id="settingsLabel">Settings</summary>
+<fieldset id="settingsFields" class=row>
+<label>Logs per manual fetch<select id="howMany"><option value="page">One page</option><option value="count">Custom count</option><option value="all">All available</option></select></label>
+<label id="countBox">Number of logs<input id="optcount" type=number step=1 min=1></label>
+<label>Logs per API request<input id="optsize" type=number step=1 min=1></label>
+<label>Rows per screen<input id="optview" type=number step=1 min=1></label>
+<button id="applySettings">Save settings</button><small id="settingsStatus" role=status></small></fieldset>
+<small>Imports are processed locally. For live capture, click CPQ LogTime in Edge while viewing a signed-in CPQ quote.</small></details><fieldset class=row id="window">
+<label>From · MM/DD/YYYY<span class="datetime"><input id="from" type=text autocomplete="off" placeholder="12/25/2026 11:39 PM" aria-label="from MM/DD/YYYY hh:mm AM or PM"></span></label><span class="datetime"><input id="fromPicker" aria-label="from calendar" type=datetime-local step=1></span>
+<label>To · MM/DD/YYYY<span class="datetime"><input id="to" type=text autocomplete="off" placeholder="12/25/2026 11:39 PM" aria-label="to MM/DD/YYYY hh:mm AM or PM"></span></label><span class="datetime"><input id="toPicker" aria-label="to calendar" type=datetime-local step=1></span>
+<label>End precision<select id="precision"><option value="auto">Full minute if seconds are 00</option><option value="second">Exact second</option></select></label><label>Filter by<select id="basis"><option value="eventDate">Event time</option><option value="createdDate">Created time</option></select></label><label>Display and input time<select id="zone"><option value="Asia/Kolkata">IST (UTC+05:30)</option><option value="site" id="siteOption">Site time</option><option value="UTC">UTC</option></select></label>
+<button id="now">From now</button><button id="endNow">To now</button><button id="last">Last 15 min</button><button id="any">All time</button>
+</fieldset>
+<fieldset class=row id="durationSettings">
+<label>Minimum server time ≥<input type=number id="min" placeholder="Any" min=0 step=any></label>
+<label>Unit<select id="unit"><option value="ms">Milliseconds</option><option value="s">Seconds</option></select></label>
+<label>Apply minimum<select id="minWhere"><option value="api">CPQ and local</option><option value="local">Local only</option></select></label>
+<label>Match BSID by<select id="linkMode"><option value="combined">BSID + blank IDs</option><option value="tx">Transaction field</option><option value="both">Transaction or message</option><option value="portal">Pricing Portal</option><option value="fast">Blank IDs only</option><option value="message">Message only (blank transaction)</option><option value="scan">Time scan · local BSID</option></select></label><label>Login · name or email<input id="loginPart" placeholder="Any login" maxlength="120" style="width:270px"></label><label style="display:flex;align-items:center;gap:6px;padding:10px 0"><input type="checkbox" id="exactLogin" style="width:18px;height:18px;padding:0">Exact login</label><label style="display:inline-flex;align-items:center;gap:8px"><input id="markers" type="checkbox" checked style="width:18px;height:18px;padding:0">Show timestamp markers</label><button id="clearMin">Clear minimum</button><small id="minInfo"></small>
+</fieldset><div class=row><input id="id" placeholder="Filter by BS ID" aria-label="Numeric transaction ID"><button class=primary id="fetch">Fetch logs</button><button class="primary" id="portalFetch" title="Search by event time and login. Clears local filters and minimum.">Fetch Pricing Portal</button><button id="fast" class="primary">Find all blank-ID logs</button><button id="scan" title="Downloads the full time range across users">Full time scan (slow)</button><button id="stopLoad" hidden>Stop loading</button><button id="latest" title="Request one page within the selected range">Latest page</button><button id="watch" title="Uses From or starts now. Clears To and polls the newest page every 15 seconds.">Start live</button><button id="older">Load older</button><button class=push id="clear">Clear</button></div>
+<small id="loginHint"></small><p id="portalNote" hidden>Pricing Portal includes blank IDs for the selected login and time. Other quotes may overlap. Show timestamp markers includes start and end times.</p><p id="combinedNote" hidden><label style="display:inline-flex;align-items:center;gap:8px"><input type="checkbox" id="otherBlanks" style="width:18px;height:18px;padding:0">Include all blank IDs</label> By default, only the selected BSID and messages containing that BSID are included.</p><p id="blankNote" hidden>All blank transaction IDs across all event types for this login and time range. No BSID required.</p><p id="linkNote" hidden>Message matching looks for the full numeric BSID in Component on BML rows with a blank transaction. Set From and To. Unmarked messages are excluded.</p><p id="status" role=status>Import event logs to start.</p>
+<div id="pair"></div><div id="hint"></div>
+
+<section id="saved"><div class="row tools"><strong>Saved log names</strong><span id="summary"></span><small id="saveState" role="status"></small><label class="push"><input type=checkbox id="only"> Show checked only</label></div>
+<div class="row tools"><textarea rows="2" id="newName" aria-label="New component names" placeholder="Paste one name per line, without the transaction ID&#10;Enter a component name or part of its message"></textarea><button id="saveName">+ Save names</button><button class="primary" id="checkedFetch">Fetch checked</button></div>
+<div class="row tools"><small>No names checked shows all logs in the current filters.</small><button class="push" id="allNames">Select all</button><button id="noNames">Uncheck all</button></div><div id="names"></div></section>
+<section id="filters"><div class="row tools"><strong>Filters</strong><button id="add">+ Add filter</button><button id="reset">Reset filters</button><small>Match all conditions</small></div><div id="rules"></div></section>
+<div id="cards"></div>
+<section class="row tools"><button id="debugCopy" class="primary">Copy for debug</button><button id="debugSave">Save full debug file</button><small id="debugInfo" role="status">Copy settings, counts and up to 20 sample rows. Save includes all loaded rows. Review before sharing.</small><textarea hidden readonly id="debugManual" aria-label="Debug summary for manual copy" rows="6" style="width:100%"></textarea></section>
+<section><button hidden id="scanSearch" class="primary">Find all blank-ID logs</button><div class="row tools"><input id="search" type="search" placeholder="Search component, event, transaction or request" aria-label="Search"><select id="type"><option value="">All events</option></select><select id="sort"><option>Newest first</option><option>Slowest first</option></select><span id="count"></span></div>
+<div class="scroll"><table><thead><tr><th><span id="clock"></span></th><th>Created</th><th>Transaction</th><th>Event</th><th>Component / log message</th><th>Server time</th><th>Duration</th></tr></thead><tbody></tbody></table></div>
+<footer class=row><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></footer></section>
+<p>Filters and export apply to all loaded pages. Files stay in this tab until you clear them or reload.</p></main><script>
+'use strict';
+// Read standard Excel OOXML workbooks locally. No formulas or links are executed.
+async function readLogWorkbook(file){
+ const max=128*1024*1024;
+ const large='Workbook too large. Split the log into smaller CSV files.';
+ const invalid='Cannot read this workbook. Save an unencrypted .xlsx or CSV file.';
+ if(file.size>max)throw Error(large);
+ const bytes=new Uint8Array(await file.arrayBuffer()), view=new DataView(bytes.buffer);
+ const u16=p=>view.getUint16(p,true),u32=p=>view.getUint32(p,true);
+ const decode=b=>new TextDecoder().decode(b);
+ let end=bytes.length-22;
+ while(end>=0&&end>=bytes.length-65557&&u32(end)!==0x06054b50)end--;
+ if(end<0||end<bytes.length-65557)throw Error(invalid);
+ const entries=new Map();
+ let at=u32(end+16);
+ for(let i=0;i<u16(end+10);i++){
+  if(u32(at)!==0x02014b50)throw Error(invalid);
+  const len=u16(at+28),name=decode(bytes.subarray(at+46,at+46+len));
+  entries.set(name,{pos:u32(at+42),method:u16(at+10),size:u32(at+24),packed:u32(at+20)});
+  at+=46+len+u16(at+30)+u16(at+32);
+ }
+ let budget=max;
+ async function xml(name){
+  const e=entries.get(name);
+  if(!e)return '';
+  const {pos,method,size,packed}=e;
+  if(size>budget)throw Error(large);
+  budget-=size;
+  if(u32(pos)!==0x04034b50||u16(pos+6)&1||![0,8].includes(method))throw Error(invalid);
+  const start=pos+30+u16(pos+26)+u16(pos+28);
+  if(start+packed>bytes.length)throw Error(invalid);
+  const input=bytes.subarray(start,start+packed);
+  if(method===0)return decode(input);
+  const stream=new Blob([input]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  const out=new Uint8Array(size);
+  let offset=0;
+  for await(const chunk of stream){
+   if(offset+chunk.length>size)throw Error(invalid);
+   out.set(chunk,offset);offset+=chunk.length;
+  }
+  if(offset!==size)throw Error(invalid);
+  return decode(out)
+ }
+ const entities={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"};
+ const unescapeXML=s=>s.replace(/&(amp|lt|gt|quot|apos|#x[\da-fA-F]+|#\d+);/g,(_,n)=>entities[n]??String.fromCodePoint(n.startsWith('#x')?parseInt(n.slice(2),16):Number(n.slice(1))));
+ const textContent=s=>Array.from(s.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g),m=>unescapeXML(m[1])).join('');
+ const shared=Array.from((await xml('xl/sharedStrings.xml')).matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g),m=>textContent(m[1]));
+ const date1904=/\bdate1904="(?:1|true)"/.test(await xml('xl/workbook.xml'));
+ function cellValue(attrs,body){
+  const type=attrs.match(/\bt="([^"]+)"/)?.[1];
+  if(type==='inlineStr')return textContent(body);
+  const raw=body.match(/<v\b[^>]*>([^<]*)<\/v>/)?.[1]??'';
+  if(type==='s')return raw===''?'':shared[Number(raw)]??'';
+  if(type==='e')return '';
+  if((!type||type==='n')&&raw&&Number.isFinite(Number(raw)))return String(Number(raw));
+  return unescapeXML(raw)
+ }
+ const sheets=[...entries.keys()].filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+ for(const sheet of sheets){
+  const source=await xml(sheet);
+  let columns=null,n=0;
+  const result=[];
+  for(const row of source.matchAll(/<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)){
+   if(!row[1])continue;
+   if(++n%1500===0)await new Promise(resolve=>setTimeout(resolve,0));
+   const values={};
+   for(const c of row[1].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){
+    const key=c[1].match(/\br="([A-Z]+)\d+"/)?.[1];
+    if(!key||(columns&&!columns[key]))continue;
+    const value=cellValue(c[1],c[2]||'');
+    values[key]=columns?.[key]==='component'?value:value.trim()
+   }
+   if(!columns){
+    const mapping={};
+    for(const [key,title] of Object.entries(values)){
+     const name=fields.find(k=>k.toLowerCase()===title.replace(/[ _]/g,'').toLowerCase());
+     if(name)mapping[key]=name
+    }
+    if(['component','serverTime'].every(k=>Object.values(mapping).includes(k)))columns=mapping;
+    continue
+   }
+   if(!Object.values(values).some(Boolean))continue;
+   const item=Object.fromEntries(fields.map(k=>[k,'']));
+   for(const [key,value] of Object.entries(values)){
+    const k=columns[key];
+    if((k==='eventDate'||k==='createdDate')&&/^\d+(\.\d+)?$/.test(value)&&+value<2958466){
+     item[k]=new Date(Math.round((Number(value)-(date1904?24107:25569))*86400000)).toISOString().slice(0,-1);
+    }else item[k]=value
+   }
+   result.push(item)
+  }
+  if(columns)return result
+ }
+ throw Error('No log worksheet found. Include component and serverTime columns in milliseconds.')
+}
+
+</script><script>
+'use strict';
+const $=id=>document.getElementById(id), params=new URLSearchParams(), originURL=null;
+const fields=['id','transactionId','eventDate','createdDate','event','component','serverTime','requestId'];
+let rows=[],filtered=[],page=0,timer=null,busy=false,offset=0,transaction='',more=false;
+const msg=t=>$('status').textContent=t;
+function csv(text){
+ const data=[];let row=[],v='',quoted=false;
+ text=text.replace(/^\uFEFF/,'')+'\n';
+ for(let i=0;i<text.length;i++){
+ const c=text[i];
+ if(c==='"'){if(quoted&&text[i+1]==='"'){v+='"';i++}else quoted=!quoted}
+ else if(!quoted&&(c===','||c==='\n')){
+ row.push(v);v='';if(c==='\n'){if(row.some(Boolean))data.push(row);row=[]}
+ }else if(c!=='\r')v+=c
+ }
+ if(quoted)throw Error('Incomplete quoted CSV field.');
+ const header=(data.shift()||[]).map(x=>x.trim());
+ if(!['component','serverTime'].every(k=>header.includes(k)))throw Error('Select a CPQ eventLogs CSV with component and serverTime columns.');
+ return data.map(r=>Object.fromEntries(fields.map(k=>[k,r[header.indexOf(k)]??''])))
+}
+const ms=r=>r&&/^\d+(\.\d+)?$/.test(r.serverTime)&&Number(r.serverTime)<1e11?Number(r.serverTime):-1;
+const isMarker=r=>/^\d+(\.\d+)?$/.test(r.serverTime)&&Number(r.serverTime)>=1e11;
+const duration=r=>ms(r)<0?'—':ms(r)<1000?ms(r)+' ms':(ms(r)/1000).toFixed(3)+' s';
+function minuteSeconds(r){
+ const raw=ms(r);
+ if(raw<0)return '—';
+ if(raw<60000)return duration(r);
+ const total=Math.round(raw);
+ return Math.floor(total/60000)+' min '+String(Math.floor(total/1000)%60).padStart(2,'0')+'.'+String(total%1000).padStart(3,'0')+' s'
+}
+let scope='',rules=[],serial=0;
+const IST='Asia/Kolkata', storeKey='cpq-v12:'+(originURL||'offline');
+const zones=new Set(['UTC',IST,'America/New_York','America/Chicago','America/Denver','America/Los_Angeles','America/Toronto','America/Vancouver',...Intl.supportedValuesOf('timeZone')]);
+const detected=params.get('detected');
+function validZone(z){
+ if(!z||!(z==='UTC'||z.includes('/')))return false;
+ try{new Intl.DateTimeFormat('en',{timeZone:z});return true}catch{return false}
+}
+let pref={};
+try{pref=JSON.parse(localStorage.getItem(storeKey))||{}}catch{}
+let site=validZone(pref.site)?pref.site:'America/New_York';
+let mode=IST;
+if(site)zones.add(site);
+const named=new Map([
+ ['America/New_York','Eastern Time (EST/EDT)'],
+ ['Etc/GMT+5','Fixed UTC−05:00 (no DST)'],
+ [IST,'India Standard Time (IST)'],
+ ['UTC','Coordinated Universal Time (UTC)'],
+ ['America/Chicago','Central Time (CST/CDT)'],
+ ['America/Denver','Mountain Time (MST/MDT)'],
+ ['America/Los_Angeles','Pacific Time (PST/PDT)'],
+ ['America/Phoenix','Mountain Standard Time (MST, no DST)'],
+ ['Europe/London','Greenwich / British Summer Time (GMT/BST)'],
+ ['Europe/Paris','Central European Time (CET/CEST)']
+]);
+function zonePart(z,t,style){
+ return new Intl.DateTimeFormat('en-US',{timeZone:z,timeZoneName:style}).formatToParts(t).find(p=>p.type==='timeZoneName').value
+}
+function zoneLabel(z,t=Date.now()){
+ if(z==='Etc/GMT+5')return named.get(z);
+ const offset=zonePart(z,t,'longOffset').replace('GMT','UTC');
+ const label=named.get(z)||zonePart(z,t,'longGeneric');
+ return label+' · '+(offset==='UTC'?'UTC+00:00':offset)
+}
+const options=[...named.keys()].map(z=>new Option(zoneLabel(z),z));
+const others=[...zones].filter(z=>!named.has(z)).map(z=>[zoneLabel(z),z]).sort(([a],[b])=>a.localeCompare(b));
+$('site').append(new Option('Choose site timezone…',''),...options,...others.map(([name,z])=>new Option(name+' · '+z.split('/').pop().replaceAll('_',' '),z)));
+$('site').value=site;
+$('zone').value=IST;
+$('raw').value=site&&pref.raw==='site'?'site':'UTC';
+const formatters=new Map();
+function wall(t,z){
+ if(!formatters.has(z))formatters.set(z,new Intl.DateTimeFormat('sv-SE',{timeZone:z,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}));
+ return formatters.get(z).format(t).replace(' ','T')
+}
+const local=t=>wall(t,mode);
+function instants(s,z){
+ const target=Date.parse(s+'Z');
+ if(!Number.isFinite(target))return [];
+ if(z==='UTC')return [target];
+ const possible=new Set();
+ for(const d of [-86400000,0,86400000]){
+ const ref=Math.floor(target/1000)*1000+d;
+ const offset=Date.parse(wall(ref,z)+'Z')-ref;
+ const t=target-offset;
+ if(wall(t,z)===new Date(target).toISOString().slice(0,19))possible.add(t)
+ }
+ return [...possible]
+}
+let cache=new WeakMap();
+function stamp(r){
+ if(cache.has(r))return cache.get(r);
+ const s=String(r.eventDate||'').trim().replace(' ','T').replace(/(\.\d{3})\d+/,'$1');
+ let t;
+ if(/[zZ]$|[+-]\d\d:?\d\d$/.test(s))t=Date.parse(s);
+ else{
+ const options=instants(s,$('raw').value==='site'?site:'UTC');
+ t=options.length===1?options[0]:NaN
+ }
+ cache.set(r,t);return t
+}
+function tick(){
+ const t=Date.now();
+ $('india').textContent=wall(t,IST).replace('T',' ');
+ $('siteClock').textContent=site?wall(t,site).replace('T',' '):'Choose a zone';
+}
+function refreshZone(){
+ $('siteTitle').textContent=site?'CPQ SITE · '+zoneLabel(site):'CPQ SITE';
+ $('siteOption').disabled=!site;
+ $('raw').disabled=!site;
+ $('notice').textContent=!site?'Site timezone unavailable. Select it once for this site.':pref.site?'Saved for '+(originURL||'offline CSV'):'Eastern time by default. Change the site timezone here.';
+ tick()
+}
+function syncWindow(w){
+ $('zones').disabled=busy||!!timer;
+ const labels=[];
+ if(Number.isFinite(w.end))labels.push('Through '+local(w.end-1000).replace('T',' ')+'.999 '+(mode===IST?'IST':zoneLabel(mode,w.end-1)));
+ if(w.range)labels.push(basis()+' UTC · '+(w.range.$gte||'open')+' to '+(w.range.$lt||'open')+' (end exclusive)');
+ if(!w.error&&site){
+ for(const [key,t] of [['From',w.start],['To',w.end-1000]])if(Number.isFinite(t))labels.push(key+'  '+wall(t,IST).replace('T',' ')+' IST  /  '+wall(t,site).replace('T',' ')+' '+zoneLabel(site,t))
+ }
+ const missing=rows.filter(r=>!Number.isFinite(chosen(r))).length;
+ if(missing)labels.push(missing+' missing or ambiguous dates excluded when time filtering.');
+ $('pair').textContent=labels.join('   •   ')
+}
+const display=r=>Number.isFinite(stamp(r))?local(stamp(r)).replace('T',' '):r.eventDate;
+const newest=(a,b)=>chosen(b)-chosen(a)||Number(b.id)-Number(a.id);
+function parseTime(text){
+ const s=text.trim();
+ if(/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?$/.test(s))return s;
+ const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[\s,]+(\d{1,2}):(\d\d)(?::(\d\d))?\s*([ap])\.?m\.?$/i);
+ if(!m||+m[4]<1||+m[4]>12||+m[5]>59||+(m[6]||0)>59)return '';
+ const pad=n=>String(n).padStart(2,'0');
+ const hour=+m[4]%12+(m[7].toLowerCase()==='p'?12:0);
+ const result=m[3]+'-'+pad(m[1])+'-'+pad(m[2])+'T'+pad(hour)+':'+m[5]+':'+(m[6]||'00');
+ const t=Date.parse(result+'Z');
+ return Number.isFinite(t)&&new Date(t).toISOString().slice(0,19)===result?result:''
+}
+function usTime(s){
+ if(!s)return '';
+ const h=+s.slice(11,13);
+ return s.slice(5,7)+'/'+s.slice(8,10)+'/'+s.slice(0,4)+' '+String(h%12||12).padStart(2,'0')+s.slice(13,16)+(s.slice(16)===':00'?'':s.slice(16))+(h>=12?' PM':' AM')
+}
+for(const key of ['from','to']){
+ const picker=$(key+'Picker'),input=$(key);
+ picker.oninput=()=>{input.value=usTime(picker.value);update()};
+ picker.onfocus=()=>{picker.value=parseTime(input.value)};
+ input.onchange=()=>{const v=parseTime(input.value);if(v)input.value=usTime(v);update()}
+}
+const minimum=()=>{
+ const input=$('min');
+ if(input.validity?.badInput)return NaN;
+ if(input.value==='')return null;
+ const val=Number(input.value)*($('unit').value==='s'?1000:1);
+ return val>=0&&Number.isFinite(val)?val:NaN
+};
+function apiMin(){return ['scan','fast'].includes(linkMode())||$('minWhere').value==='local'?null:minimum()}
+const linkMode=()=>$('linkMode').value||'tx';
+function loginTerm(login){
+ return {login:$('exactLogin').checked?{$eq:login}:{$like:'%'+login+'%'}}
+}
+function mentionsID(r,id){
+ return /^[1-9]\d*$/.test(id)&&new RegExp('(^|[^0-9])'+id+'(?![0-9])').test(r.component)
+}
+function identity(r,id,mode){
+ const tx=String(r.transactionId??'').trim();
+ if(mode==='scan')return /^[1-9]\d*$/.test(id)&&(tx===id||((!tx||tx==='0')&&new RegExp('(^|[^0-9])'+id+'(?![0-9])').test(r.component)));
+ if(mode==='portal')return (!tx||tx===id)&&r.event.trim().toUpperCase()==='BML'&&
+  (/^Pricing (Portal -|Engine (Start|End) Time)/i.test(r.component)||r.component.toLowerCase().startsWith(id+'advanced'));
+ if(mode==='combined')return tx===id||(!tx&&($('otherBlanks').checked||mentionsID(r,id)))||(tx==='0'&&mentionsID(r,id));
+ if(mode==='fast')return !tx;
+ if(mode==='tx')return tx===id;
+ if(tx)return mode!=='message'&&tx===id;
+ return mode!=='tx'&&/^BML$/i.test(r.event.trim())&&/^[1-9]\d*$/.test(id)&&new RegExp('(^|[^0-9])'+id+'(?![0-9])').test(r.component)
+}
+function bounds(){
+ const range={};
+ for(const key of ['from','to']){
+ const input=$(key);
+ if(input.validity?.badInput||input.validity?.stepMismatch)return {error:'Enter a complete date and time to the second.'};
+ if(input.value){
+ const iso=parseTime(input.value);
+ if(!iso)return {error:'Invalid '+key+' date. Use MM/DD/YYYY hh:mm AM or PM, for example 12/25/2026 11:39 PM.'};
+ const choices=instants(iso,mode);
+ if(choices.length!==1)return {error:'This time is skipped or repeated during a clock change. Clear the range and enter IST.'};
+ const t=choices[0];
+ if(!Number.isFinite(t))return {error:'Invalid date or time.'};
+ if(key==='from')range.$gte=new Date(t).toISOString();
+ else{
+ const fullMinute=$('precision').value!=='second'&&t%60000===0;
+ range.$lt=new Date(t+(fullMinute?60000:1000)).toISOString()
+ }
+ }}
+ if(range.$gte&&range.$lt&&range.$gte>=range.$lt)return {error:'To must be at or after From.'};
+ return {key:JSON.stringify([linkMode(),linkMode()==='combined'&&!!$('otherBlanks').checked,['fast','combined','portal'].includes(linkMode())?[$('loginPart').value.trim(),!!$('exactLogin').checked]:'',basis(),range,$('raw').value==='site'?site:'UTC']),range:Object.keys(range).length?range:null,start:range.$gte?Date.parse(range.$gte):-Infinity,end:range.$lt?Date.parse(range.$lt):Infinity}
+}
+const savedKey='navigator.logtime.savedComponents.v1';
+let fetchedMin=null,explicitAll=false;
+let previousPage='',base=null,saved=[],only=false,selected=[],lastSelection='';
+function readSaved(){
+ try{
+ const state=JSON.parse(localStorage.getItem(savedKey)||'{"items":[]}');
+ saved=state.items.filter(x=>typeof x.name==='string'&&x.name.trim());
+ only=!!state.only&&saved.some(x=>x.checked)
+ }catch{$('saveState').textContent='Cannot read saved settings.'}
+}
+function saveNames(){
+ if(!saved.some(x=>x.checked))only=false;
+ try{
+ localStorage.setItem(savedKey,JSON.stringify({items:saved,only}));
+ $('saveState').textContent='Saved on this device'
+ }catch{$('saveState').textContent='Unable to save. Changes apply to this tab only.'}
+ drawNames();update();
+}
+function drawNames(){
+ $('names').replaceChildren();
+ selected=saved.filter(x=>x.checked).map(x=>x.name);
+ $('only').checked=only;$('only').disabled=!selected.length;
+ $('summary').textContent=selected.length+' of '+saved.length+' selected'+(only?' · Checked only':' · All logs');
+ for(const x of saved){
+ const row=document.createElement('div'),input=document.createElement('input'),del=document.createElement('button'),box=document.createElement('input');
+ row.className='row savedRow';input.value=x.name;input.setAttribute('aria-label','Saved component name');input.maxLength=240;
+ input.onchange=()=>{
+ const name=input.value.trim();
+ if(!name||saved.some(y=>y!==x&&y.name.toLowerCase()===name.toLowerCase())){input.value=x.name;$('saveState').textContent='Enter a unique, nonempty name.';return}
+ x.name=name;saveNames()
+ };
+ input.onkeydown=e=>{if(e.key==='Enter')input.blur()};
+ del.textContent='Remove';del.onclick=()=>{saved=saved.filter(y=>y!==x);saveNames()};
+ box.type='checkbox';box.checked=x.checked;box.setAttribute('aria-label','Include '+x.name);
+ box.onchange=()=>{x.checked=box.checked;only=true;return saveNames()};
+ row.append(input,del,box);$('names').append(row)
+ }
+}
+function addNames(){
+ const names=$('newName').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+ if(!names.length||names.some(s=>s.length>240)){$('saveState').textContent='Enter 1–240 characters per name.';return}
+ for(const name of names){
+ const old=saved.find(x=>x.name.toLowerCase()===name.toLowerCase());
+ if(old)old.checked=true;else saved.push({name,checked:true})
+ }
+ $('newName').value='';only=true;saveNames()
+}
+function savedMatch(r){
+ const text=r.component.toLowerCase();
+ return selected.some(name=>text.includes(name.toLowerCase()))
+}
+$('newName').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addNames()}};
+$('saveName').onclick=addNames;
+$('only').onchange=()=>{only=$('only').checked;return saveNames()};
+for(const k of ['allNames','noNames'])$(k).onclick=()=>{
+ for(const x of saved)x.checked=k==='allNames';
+ only=true;return saveNames()
+};
+readSaved();drawNames();
+if(typeof window!=='undefined')window.addEventListener('storage',e=>{
+ if(e.key===savedKey){readSaved();drawNames();update()}
+});
+function matches(r,w){
+ const id=$('id').value.trim();
+ if(linkMode()==='fast'?r.transactionId.trim()!=='':id&&!identity(r,id,linkMode()))return false;
+ if(only&&selected.length&&!savedMatch(r))return false;
+ if(w.range&&!(inWindow(r,w)))return false;
+
+
+
+ if(isMarker(r)?!$('markers').checked:(w.minimum!==null&&ms(r)<w.minimum))return false;
+ return rules.every(({field,op,value})=>{
+ const k=field.value,a=(k==='eventDate'?display(r):r[k]).toLowerCase(),b=value.value.trim().toLowerCase();
+ if(op.value==='empty')return !a.trim();
+ if(op.value==='present')return !!a.trim();
+ if(!b)return true;
+ switch(op.value){
+ case 'equals':return a===b;
+ case 'excludes':return !a.includes(b);
+ case 'starts with':return a.startsWith(b);
+ case '>=':return ms(r)>=0&&ms(r)>=Number(b);
+ case '<=':return ms(r)>=0&&ms(r)<=Number(b);
+ default:return a.includes(b)
+ }
+ })
+}
+function clearFilters(){
+ $('markers').checked=true;
+ rules=[];$('rules').replaceChildren();
+ for(const k of ['min','search','type'])$(k).value='';
+ page=0
+}
+function update(){page=0;render()}
+function addRule(){
+ const el=document.createElement('div'),field=document.createElement('select'),op=document.createElement('select'),value=document.createElement('input'),remove=document.createElement('button'),list=document.createElement('datalist');
+ el.className='row rule';list.id='values'+(++serial);value.setAttribute('list',list.id);value.placeholder='Enter a value';remove.textContent='Remove';
+ const rule={field,op,value};rules.push(rule);
+ field.append(...['component','event','requestId','serverTime','transactionId','id','eventDate'].map(x=>new Option(x,x)));
+ const change=()=>{value.disabled=['empty','present'].includes(op.value);value.type=['>=','<='].includes(op.value)?'number':'text';update()};
+ field.onchange=()=>{
+ value.value='';
+ op.replaceChildren(...['contains','equals','excludes','starts with','empty','present',...(field.value==='serverTime'?['>=','<=']:[])].map(x=>new Option(x,x)));
+ list.replaceChildren(...[...new Set(rows.map(r=>field.value==='eventDate'?display(r):r[field.value]).filter(Boolean))].slice(0,250).map(x=>new Option(x,x)));
+ change()
+ };
+ op.onchange=change;value.oninput=update;
+ remove.onclick=()=>{rules=rules.filter(x=>x!==rule);el.remove();update()};
+ el.append(field,op,value,list,remove);$('rules').append(el);field.onchange()
+}
+let lastKind='',wide=false;
+const basis=()=>$('basis').value||'eventDate';
+const chosen=r=>basis()==='createdDate'?(/T|\d:\d/.test(r.createdDate||'')?stamp({eventDate:r.createdDate}):NaN):stamp(r);
+const inWindow=(r,w)=>!w.range||(chosen(r)>=w.start&&chosen(r)<w.end);
+const pageKey='logtime.paging.'+(originURL||'offline');
+let fetchProgress=null;
+let cancelLoad=false,fetching=false;
+let config={mode:'page',count:30000,size:200,view:100};
+const positive=v=>Number.isSafeInteger(+v)&&+v>0;
+function validConfig(c){
+ return c&&['page','count','all'].includes(c.mode)&&['count','size','view'].every(k=>positive(c[k]))
+}
+try{const parsed=JSON.parse(localStorage.getItem(pageKey));if(validConfig(parsed))config=parsed}catch{}
+function settingsLabel(){
+ $('settingsLabel').textContent='Settings · '+config.view+' rows per screen';
+ $('countBox').hidden=$('howMany').value!=='count'
+}
+$('howMany').value=config.mode;
+for(const k of ['count','size','view'])$('opt'+k).value=config[k];
+$('howMany').onchange=settingsLabel;
+$('applySettings').onclick=()=>{
+ const next={mode:$('howMany').value};
+ for(const k of ['count','size','view'])next[k]=Number($('opt'+k).value);
+ if(next.mode!=='count')next.count=config.count;
+ if(!validConfig(next)){$('settingsStatus').textContent='Use positive whole numbers.';return}
+ config=next;
+ try{localStorage.setItem(pageKey,JSON.stringify(config));$('settingsStatus').textContent='Saved for this site.'}catch{$('settingsStatus').textContent='Applied to this tab only.'}
+ settingsLabel();update()
+};
+$('stopLoad').onclick=()=>{cancelLoad=true;msg('Stopping after the current request…')};
+settingsLabel();
+function invalidate(){
+ base=null;rows=[];offset=0;page=0;transaction='';scope='';fetchedMin=null;lastKind='';more=false;previousPage='';
+ msg('Transaction or time window changed. Fetch logs to load matching records.')
+}
+function render(){
+ const w=bounds();
+ if((transaction||lastKind)&&(transaction!==$('id').value.trim()||w.error||scope!==w.key))invalidate();
+ w.minimum=minimum();
+ if(Number.isNaN(w.minimum))w.error='Enter a non-negative minimum time.';
+ $('minInfo').textContent=w.minimum===null?'No duration restriction':Number.isNaN(w.minimum)?'Invalid duration':w.minimum+' ms and above';
+
+ rows.sort(newest);
+ const old=$('type').value;
+ $('type').replaceChildren(new Option('All events',''),...[...new Set(rows.map(r=>r.event).filter(Boolean))].sort().map(x=>new Option(x,x)));
+ $('type').value=old;if($('type').selectedIndex<0)$('type').selectedIndex=0;
+ $('cards').replaceChildren();
+ const rawSearch=$('search').value.trim().toLowerCase();
+ const activeID=$('id').value.trim();
+ const suffix=rawSearch.slice(activeID.length).trim();
+ const splitID=/^[1-9]\d*$/.test(activeID)&&rawSearch.startsWith(activeID)&&/^[a-z]/.test(suffix);
+ const literal=splitID&&!/^\s/.test(rawSearch.slice(activeID.length));
+ const query=splitID?suffix:rawSearch;
+ $('scanSearch').hidden=!(splitID&&linkMode()==='tx'&&originURL);
+ $('scanSearch').disabled=busy||!!timer;
+ $('portalNote').hidden=linkMode()!=='portal';
+ $('blankNote').hidden=linkMode()!=='fast';
+ if(linkMode()==='combined'&&w.minimum!==null)$('minInfo').textContent+=apiMin()===null?' · local only':' · sent to CPQ';
+ $('otherBlanks').disabled=busy||!!timer;
+ $('combinedNote').hidden=linkMode()!=='combined';
+ $('linkNote').hidden=['combined','tx','scan','portal','fast'].includes(linkMode());
+ $('scan').disabled=busy||!!timer||!originURL;
+ $('clock').textContent='Event time · '+(mode===IST?'IST':zoneLabel(mode));
+ $('hint').textContent=w.error||(transaction&&apiMin()!==fetchedMin?'Minimum changed. Showing loaded rows only. Fetch logs to refresh the CPQ results.':'');
+ filtered=w.error?[]:rows.filter(r=>matches(r,w)&&(!splitID||identity(r,activeID,linkMode()))&&(!$('type').value||r.event===$('type').value)&&(!query||(literal?r.component.toLowerCase().includes(rawSearch):Object.values(r).join(' ').toLowerCase().includes(query))));
+ for(const [label,value] of [['Loaded logs',rows.length.toLocaleString()],['Matching logs',filtered.length.toLocaleString()],['Components',new Set(filtered.map(r=>r.component).filter(Boolean)).size.toLocaleString()],['Event types',new Set(filtered.map(r=>r.event).filter(Boolean)).size.toLocaleString()]]){
+ const el=document.createElement('article'),b=document.createElement('b');b.textContent=value;el.append(label,b);$('cards').append(el)
+ }
+ if($('sort').selectedIndex===1)filtered.sort((a,b)=>ms(b)-ms(a));
+ const pages=Math.max(1,Math.ceil(filtered.length/config.view));page=Math.min(page,pages-1);
+ $('count').textContent=filtered.length+' / '+rows.length;
+ $('page').textContent=(page+1)+' of '+pages;
+ $('prev').disabled=!page;$('next').disabled=page+1>=pages;$('export').disabled=!filtered.length;
+ const body=document.querySelector('tbody');body.replaceChildren();
+ for(const r of filtered.slice(page*config.view,(page+1)*config.view)){
+ const tr=body.insertRow();tr.title='Event '+r.id+' • Request '+r.requestId+' • Raw serverTime '+r.serverTime;
+ for(const v of [display(r),r.createdDate?display({eventDate:r.createdDate}):"—",(linkMode()==='scan'&&r.transactionId==='0'?'BSID in message':r.transactionId)||(['combined','portal','fast'].includes(linkMode())?(linkMode()==='combined'&&mentionsID(r,activeID)?'Blank ID · BSID in message':'Blank ID'):linkMode()!=='tx'?'BSID in message':'—'),r.event,r.component,Number(r.serverTime)>=1e11?'Marker · '+r.serverTime:duration(r),minuteSeconds(r)])tr.insertCell().textContent=v
+ }
+ if(!filtered.length){const cell=body.insertRow().insertCell();cell.colSpan=7;cell.textContent=rows.length?(only&&!selected.length?'Check at least one saved name or turn off Show checked only.':splitID&&linkMode()==='tx'?'Transaction-only results exclude blank IDs. Select Transaction or message to include matching blank IDs.':rawSearch?'No matching events. Clear the search box to see results from the other filters.':'No matching events.'):'No logs loaded.'}
+ controls()
+}
+function controls(){
+ $('exactLogin').disabled=$('loginPart').disabled=busy||!!timer;
+ $('loginHint').textContent='Combined, Pricing Portal and blank-ID lookups · '+(!$('loginPart').value.trim()?'All logins':$('exactLogin').checked?'Exact match only. Enter the complete CPQ login.':'Contains match. A partial name can match multiple users.');
+ $('otherBlanks').disabled=busy||!!timer;
+ $('scan').disabled=$('scanSearch').disabled=$('portalFetch').disabled=$('fast').disabled=!originURL||busy||!!timer;
+ for(const k of ['fetch','watch','older'])$(k).disabled=!originURL||busy;
+ $('settingsFields').disabled=busy||!!timer;
+ $('durationSettings').disabled=busy||!!timer;
+ $('reset').disabled=busy||!!timer;
+ $('stopLoad').hidden=!fetching||!!timer;
+ $('latest').disabled=!originURL||busy||!!timer;
+
+ $('checkedFetch').disabled=['fast','scan','portal'].includes(linkMode())||$('latest').disabled||!selected.length;
+ if(lastKind==='saved'&&!only)$('hint').textContent='Only checked records loaded. Click Fetch logs for the current range.';
+ else if(lastKind==='saved'&&lastSelection!==JSON.stringify(selected))$('hint').textContent='Selection changed. Fetch checked again to load newly selected names.';
+
+ syncWindow(bounds()); $('window').disabled=busy||!!timer; $('older').disabled ||= (lastKind==='saved'&&lastSelection!==JSON.stringify(selected))|| (scope!==bounds().key||apiMin()!==fetchedMin)|| !more||transaction!==$('id').value.trim()||!!timer;
+ $('id').disabled=busy||!!timer;$('file').disabled=$('clear').disabled=busy;
+ $('watch').disabled=!originURL||busy||(['fast','scan','portal'].includes(linkMode())&&!timer);
+ $('watch').textContent=timer?'Stop live':'Start live'
+}
+function stop(){clearInterval(timer);timer=null;controls()}
+function reset(){fetchedMin=null;base=null;wide=false;clearFilters();scope='';lastKind='';rows=[];transaction='';offset=0;more=false;page=0;$('search').value=$('type').value='';$('source').textContent=originURL||'Local files'}
+$('id').oninput=update;
+$('otherBlanks').onchange=update;
+$('clear').onclick=()=>{stop();reset();$('id').value='';render();msg('Cleared loaded events.')};
+$('file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;stop();busy=true;controls();
+ try{const parsed=/\.xlsx$/i.test(file.name)?await readLogWorkbook(file):csv(await file.text());reset();only=false;drawNames();
+ for(const k of ['from','to','fromPicker','toPicker'])$(k).value='';
+ explicitAll=false;$('id').value='';$('linkMode').value='tx';rows=parsed;$('source').textContent=file.name;
+ msg('Imported '+rows.length+' events across '+new Set(rows.map(r=>r.transactionId)).size+' transaction(s). Use filters to narrow the results.')}
+ catch(err){msg(err.message)}finally{busy=false;e.target.value='';render()}
+};
+$('export').onclick=()=>{
+ const escape=s=>'"'+String(s).replace(/^(?=\s*[=+@-])/,"'").replaceAll('"','""')+'"';
+ const data=[[...fields,'serverTimeMinSec'].join(','),...filtered.map(r=>[...fields.map(k=>escape(r[k])),escape(minuteSeconds(r))].join(','))].join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF',data],{type:'text/csv'}));a.download='CPQ-LogTime-'+(transaction||'filtered')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+};
+for(const key of ['type','sort','search'])$(key).oninput=()=>{page=0;render()};
+$('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()};
+$('add').onclick=addRule;
+$('reset').onclick=()=>{clearFilters();only=false;return saveNames()};
+for(const k of ['from','to','basis','precision','fromPicker','toPicker']){
+ const old=$(k).oninput;
+ $(k).oninput=()=>{explicitAll=false;if(old)old();else update()}
+}
+$('markers').onchange=update;
+for(const k of ['min','unit','minWhere'])$(k).oninput=update;
+ $('linkMode').oninput=()=>{
+ if(linkMode()==='fast'){clearFilters();only=false;drawNames()}
+ update()
+ };
+$('clearMin').onclick=()=>{$('min').value='';update()};
+function changeZone(){
+ const w=bounds(),nextSite=$('site').value;
+ let nextMode=$('zone').value==='site'?nextSite||IST:$('zone').value;
+ const times=[w.start,$('to').value&&!w.error?instants(parseTime($('to').value),mode)[0]:Infinity];
+ if(w.error){
+ $('zone').value=mode===IST?IST:mode==='UTC'?'UTC':'site';$('site').value=site;
+ msg('Correct or clear the time range before switching zones.');return
+ }
+ if(times.some(t=>Number.isFinite(t)&&instants(wall(t,nextMode),nextMode).length!==1)){
+ nextMode=IST;msg('This site time occurs twice. Showing IST to preserve the selected instant.')
+ }
+ site=nextSite;mode=nextMode;
+ $('zone').value=mode===IST?IST:mode==='UTC'?'UTC':'site';
+ if(!site)$('raw').value='UTC';
+ for(const [i,key] of ['from','to'].entries())if(Number.isFinite(times[i]))$(key).value=usTime(local(times[i]));
+ cache=new WeakMap();
+ pref={site,raw:$('raw').value};
+ refreshZone();
+ try{localStorage.setItem(storeKey,JSON.stringify(pref))}catch{$('notice').textContent='Timezone active for this tab only.'}
+ update()
+}
+$('zone').onchange=$('site').onchange=changeZone;
+$('raw').onchange=()=>{
+ cache=new WeakMap();pref={site,raw:$('raw').value};
+ try{localStorage.setItem(storeKey,JSON.stringify(pref))}catch{}
+ update()
+};
+refreshZone();setInterval(tick,1000);
+$('endNow').onclick=()=>{explicitAll=false;$('precision').value='second';$('to').value=usTime(local(Date.now()));update();msg('End time set. Time filter applied.')};
+for(const k of ['now','last','any'])$(k).onclick=()=>{
+ explicitAll=k==='any';$('from').value=k==='any'?'':usTime(local(Date.now()-(k==='last'?900000:0)));$('to').value=k==='last'&&['combined','portal','fast'].includes(linkMode())?usTime(local(Date.now())):'';$('precision').value=$('to').value?'second':'auto';update();
+ msg(k==='any'?'Time range cleared.':'Start time set. Time filter applied.')
+};
+
+reset();$('minWhere').value='local';
+ $('linkMode').value=originURL?'combined':'tx';
+ render();
+ if(!originURL)msg('Import a CSV or XLSX file with component and serverTime columns.');
+
+</script><script>
+'use strict';
+(()=>{
+ const copy=$('debugCopy'), save=$('debugSave'), info=$('debugInfo');
+ const manual=$('debugManual');
+ manual.onblur=()=>{manual.value='';manual.hidden=true};
+ function snapshot(){
+  const w=bounds();
+  return {report:'CPQ LogTime 2.19',capturedUTC:new Date().toISOString(),source:(transaction||lastKind)?'CPQ':'CSV or offline',
+   bsid:$('id').value,loaded:fetchProgress?.accepted??rows.length,matching:fetchProgress?null:filtered.length,fetchProgress:fetchProgress?{...fetchProgress}:null,moreAvailable:more,loading:busy,live:!!timer,
+   status:$('status').textContent,from:$('from').value,to:$('to').value,precision:$('precision').value,
+   displayZone:mode,siteZone:site,unmarkedDates:$('raw').value,basis:basis(),utcRange:w.range,error:w.error,
+   matchBy:linkMode(),includeOtherBlanks:$('otherBlanks').checked,loginMatch:$('exactLogin').checked?'exact':'contains',loginFilterActive:['combined','fast','portal'].includes(linkMode())&&!!$('loginPart').value.trim(),showMarkers:$('markers').checked,minimumMs:minimum(),applyMinimum:$('minWhere').value,apiMinimumMs:apiMin(),effectivePaging:fetchProgress?.mode??(timer||lastKind==='latest'?'page':(['fast','scan'].includes(linkMode())?'all':config.mode)),search:$('search').value,
+   event:$('type').value,sort:$('sort').value,page:page+1,settings:config,
+   checkedOnly:only,checkedNames:selected,filters:rules.map(({field,op,value})=>[field.value,op.value,value.value]),
+   scope:'All loaded events before local filters',fields};
+ }
+ function* lines(data,header){
+  yield JSON.stringify(header)+'\n';
+  for(const row of data)yield JSON.stringify(row,fields)+'\n';
+ }
+ function clipboardReport(header){
+  if(header.fetchProgress)return JSON.stringify({...header,scope:'Fetch in progress. Matching count and row samples available after completion or Stop loading.'});
+  const source=filtered.length?filtered:rows;
+  const start=filtered.length?page*config.view:0;
+  const sample=source.slice(start,start+20);
+  const trim=(v,n=320)=>typeof v==='string'&&v.length>n?v.slice(0,n)+'…':v;
+  const format=obj=>JSON.stringify(obj,(k,v)=>trim(v));
+  const details={...header,scope:filtered.length?'Matching rows from current page onward':'Loaded examples only (no matches)',
+   checkedNames:header.checkedNames.slice(0,10),checkedCount:header.checkedNames.length,
+   filters:header.filters.slice(0,10),filterCount:header.filters.length};
+  const report=[format(details)];
+  for(const row of sample){
+   const line=format(fields.map(k=>row[k]));
+   if(report.join('\n').length+line.length>12000)break;
+   report.push(line);
+  }
+  report.splice(1,0,'Sample: '+(report.length-1)+' of '+source.length+' rows, starting at '+(source.length?start+1:0)+'. Columns follow fields above. Long values shortened to 320 characters.');
+  return report.join('\n');
+ }
+ async function saveReport(data,header){
+  const name='CPQ-debug-'+header.capturedUTC.replace(/[:.]/g,'-');
+  let stream,part=0,buffers=[],size=0;
+  function download(){
+   const link=document.createElement('a');
+   const url=URL.createObjectURL(new Blob(buffers,{type:'text/plain;charset=utf-8'}));
+   link.href=url;link.download=name+'-part-'+(++part)+'.txt';link.click();
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+   buffers=[];size=0;
+  }
+  try{
+   if(window.showSaveFilePicker){
+    const handle=await window.showSaveFilePicker({suggestedName:name+'.txt'});
+    stream=await handle.createWritable();
+   }
+   const encoder=new TextEncoder();
+   let chunk='',count=-1;
+   for(const line of lines(data,header)){
+    chunk+=line;count++;
+    if(chunk.length<65536&&count<data.length)continue;
+    const block=encoder.encode(chunk);chunk='';
+    if(stream)await stream.write(block);
+    else{buffers.push(block);size+=block.length;if(size>=4194304)download()}
+    info.textContent='Saving '+count.toLocaleString()+' of '+data.length.toLocaleString()+' rows…';
+    await new Promise(resolve=>setTimeout(resolve,0));
+   }
+   if(stream)await stream.close();
+   else if(size)download();
+   info.textContent=stream?'Saved all '+count.toLocaleString()+' loaded rows.':'Requested '+part+' download(s). Check that all parts were saved before sharing.';
+  }catch(err){
+   if(stream)try{await stream.abort()}catch{}
+   throw err;
+  }
+ }
+ async function run(file){
+  if(copy.disabled)return;
+  copy.disabled=save.disabled=true;
+  try{
+   // Fetch and import replace the array. Keep its reference only during this action.
+   const data=rows,header=snapshot();
+   if(file&&fetchProgress){info.textContent='Stop loading or wait for completion before saving all rows.';return}
+   if(!file){
+    const text=clipboardReport(header);
+    try{
+     await navigator.clipboard.writeText(text);
+     info.textContent='Debug summary copied. Paste with Ctrl+V. Full data is available separately.';
+    }catch{
+     manual.hidden=false;manual.value=text;manual.focus();manual.select();
+     info.textContent='Press Ctrl+C to copy the selected summary, then paste with Ctrl+V.';
+    }
+    return;
+   }
+   await saveReport(data,header);
+  }catch(err){
+   info.textContent=err.name==='AbortError'?'Save canceled.':'Report failed. '+err.message;
+  }finally{copy.disabled=save.disabled=false}
+ }
+ copy.onclick=()=>run(false);
+ save.onclick=()=>run(true);
+})();
+
+</script></html>
