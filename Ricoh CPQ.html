@@ -46,17 +46,24 @@ body:not(.dark) .on{color:var(--ink);box-shadow:inset 0 -3px var(--accent)}
 #devPanel #speedFrame{height:630px;max-width:600px;margin:auto;background:#091420}
 #tabs{margin-bottom:14px}
 @media(max-width:540px){#toolBar button{padding:10px 7px}#devPanel #speedFrame{height:720px}}
+#perfMenu{position:relative;margin:0}
+#perfMenu summary{font-size:13px;padding:10px 12px}
+#perfLinks{position:absolute;right:0;top:calc(100% + 6px);min-width:200px;max-width:80vw;padding:6px;background:var(--card);border:1px solid var(--line);box-shadow:0 10px 28px #132a481c;border-radius:12px;z-index:4}
+#perfLinks a{font:600 14px system-ui;border-radius:8px}
+#perfLinks a:hover{background:var(--bg)}
+@media(max-width:620px){#perfMenu{order:6}#perfLinks{left:0;right:auto}}
 </style>
-<main><header><i>&lt;/&gt;</i><select id=siteChoice aria-label="CPQ site"></select><a id=homeLink class=grow target=_blank rel=noopener></a><div id=quick></div><button type=button id=gear aria-label="Site settings" title="Site settings">⚙</button><button id=theme aria-label="Switch theme">◐</button></header>
+<main><header><i>&lt;/&gt;</i><select id=siteChoice aria-label="CPQ site"></select><a id=homeLink class=grow target=_blank rel=noopener></a><div id=quick></div><details id=perfMenu><summary>Performance</summary><div id=perfLinks></div></details><button type=button id=gear aria-label="Site settings" title="Site settings">⚙</button><button id=theme aria-label="Switch theme">◐</button></header>
 <section><h1 id=siteHeading class=grow>CPQ shortcuts</h1><button id=toggleAll aria-controls=list>Collapse all</button><button id=gitOpen>Publish to GitHub</button><button class=primary id=add>＋ Add shortcut</button></section>
 <section style="margin:0"><input id=q class=grow type=search placeholder="Search all shortcuts and library names    /" aria-label=Search><select id=env aria-label=Environment></select><form id=quoteForm><input id=quoteBs type=text inputmode=numeric placeholder="Quote BS ID" aria-label="Quote BS ID" autocomplete=off required><button class=primary id=openQuote>Open quote ↗</button></form></section>
 <p id=quoteMessage hidden role=status></p>
 <nav id=tabs></nav>
 <div id=devPanel hidden>
 <div id=toolBar role=group aria-label="Developer tools">
-<button id=perfTool>Performance</button><button id=jsonTool>JSON Lab</button><button id=speedTool>Speed Test</button>
+<button id=perfTool>CPQ LogTime</button><button id=jsonTool>JSON Lab</button><button id=speedTool>Speed Test</button>
 <a id=fullTool hidden target=_blank rel="noopener noreferrer">Open full page ↗</a>
 </div>
+<iframe hidden id=logFrame title="CPQ LogTime" allow="clipboard-write"></iframe>
 <iframe hidden id=jsonFrame title="CPQ JSON Lab" allow="clipboard-write"></iframe>
 <iframe hidden id=speedFrame title="Pulse internet speed test"></iframe>
 </div><div id=list></div><section style="margin:24px 0"><button id=backup>Export shortcuts</button><button id=restore>Import shortcuts</button><input type=file id=picker accept=".json" hidden><small id=syncHint>Save keeps edits local. Publish shares shortcuts publicly.</small></section><footer id=note>Press / to search and Enter to open the first match in a new tab.</footer></main>
@@ -86,7 +93,7 @@ body:not(.dark) .on{color:var(--ink);box-shadow:inset 0 -3px var(--accent)}
 <button type=button id=changeRow>Edit shortcut</button> <button type=button id=createRow>＋ Add shortcut</button>
 </details>
 <details><summary>Tabs and shortcut groups</summary>
-<p>Arrange tabs one per line. Add a name for a custom group. Dev Tools includes Performance, JSON Lab and Speed Test. Removing a tab hides it. Its links stay in All.</p>
+<p>Arrange tabs one per line. Add a name for a custom group. Dev Tools includes CPQ LogTime, JSON Lab and Speed Test. Removing a tab hides it. Its links stay in All.</p>
 <textarea id=tabList rows=7 aria-label="Visible tabs"></textarea>
 <p>Use Edit beside any shortcut to change its name, URL, group, category, notes or fixed environment.</p></details>
 <details><summary>Library links and appearance</summary>
@@ -116,9 +123,9 @@ body:not(.dark) .on{color:var(--ink);box-shadow:inset 0 -3px var(--accent)}
 const standardTabs=['New','Old','Quotes','Performance','Admin','Classic','Pricing Portal','Favorites','Recent'];
 const templatePath='/cpq/redwood/vp/cx-cpq/application/container/bml/bml-edit?document=transaction&mode=edit&name={name}&process={process}&type=commerce';
 function toolTabs(names){
- return [...new Set(names.map(t=>t==='Performance'?'Dev Tools':t))];
+ return [...new Set(names)];
 }
-const blankSite=()=>({name:'',title:'CPQ shortcuts',envs:[],links:[],tabs:toolTabs(standardTabs),process:'',template:templatePath,accent:'#304dc1',dense:false});
+const blankSite=()=>({name:'',title:'CPQ shortcuts',envs:[],links:[],tabs:[...standardTabs,'Dev Tools'],performanceRestored:true,process:'',template:templatePath,accent:'#304dc1',dense:false});
 const ricoh={...blankSite(),id:'ricoh',name:'Ricoh',process:'oraclecpqo',
  envs:[['DEV2','ricohcpqdev2'],['STAG','ricohusastaging'],['DRY','ricohusamsintstaging'],['POC','ricohcpqpoc']],
  links:[['Classic Quotes','/cpq/commerce/buyside/commerce_manager.jsp?bm_cm_process_id=36244034'],['Save Action','/admin/commerce/actions/edit_action.jsp?id=36327757&doc_id=36244074'],['Redwood Admin','/uix/r/{site}/admin/quote-detail-transaction?target=transactionAction&processid=36244034&documentid=36244074']]};
@@ -133,6 +140,11 @@ const isRicoh=profile.id==='ricoh';
 profile.tabs=toolTabs(profile.tabs);
 if(!profile.devToolsReady&&!profile.tabs.includes('Dev Tools'))profile.tabs.push('Dev Tools');
 profile.devToolsReady=true;
+if(!profile.performanceRestored&&!profile.tabs.includes('Performance')){
+ const at=profile.tabs.indexOf('Dev Tools');
+ profile.tabs.splice(at<0?profile.tabs.length:at,0,'Performance');
+}
+profile.performanceRestored=true;
 if(isRicoh){
  profile.processId??='36244034';
  profile.documentId??='36244074';
@@ -247,23 +259,23 @@ const otherPricingNames=new Set([
   "populatePIMAReportForITS1_c"
 ]);
 const isOtherPricing=r=>group(r)==='New · Pricing'&&otherPricingNames.has(new URL(r.url).searchParams.get('name'));
-let toolMode='Performance';
+let toolMode='LogTime';
 function chooseTool(value){
  toolMode=value;mode='Dev Tools';q.value='';closed.clear();render();
 }
-perfTool.onclick=()=>chooseTool('Performance');
+perfTool.onclick=()=>chooseTool('LogTime');
 jsonTool.onclick=()=>chooseTool('JSON Lab');
 speedTool.onclick=()=>chooseTool('Speed Test');
 function showTools(){
  const visible=mode==='Dev Tools';
  devPanel.hidden=!visible;
- const embedded=visible&&toolMode!=='Performance';
+ const embedded=visible;
  list.hidden=toggleAll.hidden=embedded;
  fullTool.hidden=!embedded;
- for(const [button,name] of [[perfTool,'Performance'],[jsonTool,'JSON Lab'],[speedTool,'Speed Test']]){
+ for(const [button,name] of [[perfTool,'LogTime'],[jsonTool,'JSON Lab'],[speedTool,'Speed Test']]){
   button.setAttribute('aria-pressed',String(name===toolMode));
  }
- for(const [frame,name,url] of [[jsonFrame,'JSON Lab','./json-lab.html'],[speedFrame,'Speed Test','./speed-test.html']]){
+ for(const [frame,name,url] of [[logFrame,'LogTime','./logtime.html'],[jsonFrame,'JSON Lab','./json-lab.html'],[speedFrame,'Speed Test','./speed-test.html']]){
   frame.hidden=!visible||name!==toolMode;
   if(!frame.hidden){
    if(!frame.dataset.loaded){frame.src=url;frame.dataset.loaded='yes'}
@@ -279,7 +291,8 @@ document.body.classList.toggle('dark',!!state.dark);
 drawHeader();showTools();
 tabs.replaceChildren();list.replaceChildren();
 for(let m of ['All',...profile.tabs])btn(tabs,m,()=>{q.value='';closed.clear();mode=m;render()}).className=m===mode?'on':'';
-let rows=state.rows.filter(r=>(r.name+' '+r.url+' '+group(r)+' '+(r.memo||'')).toLowerCase().includes(q.value.trim().toLowerCase())&&(mode==='All'||(mode==='Recent'?r.time:mode==='Favorites'?r.star:mode==='Actions'?isAction(r):mode==='Dev Tools'?r.performance||r.customTab==='Dev Tools':tabOf(r)===mode)));
+if(mode==='Dev Tools')return;
+let rows=state.rows.filter(r=>(r.name+' '+r.url+' '+group(r)+' '+(r.memo||'')).toLowerCase().includes(q.value.trim().toLowerCase())&&(mode==='All'||(mode==='Recent'?r.time:mode==='Favorites'?r.star:mode==='Actions'?isAction(r):tabOf(r)===mode)));
 const anyOpen=()=>Array.from(list.children).some(p=>p.open);
 const syncLabel=()=>{toggleAll.textContent=anyOpen()?'Collapse all':'Expand all'};
 toggleAll.disabled=!rows.length;
@@ -293,7 +306,7 @@ panel.open=expand;
 syncLabel();
 };
 if(mode==='Recent')rows.sort((a,b)=>b.time-a.time);
-if(!rows.length)node(list,'p',mode==='Dev Tools'?'No performance shortcuts for '+profile.name+'. Use Add shortcut to add a Performance link.':mode==='Recent'?'No recently opened libraries match.':mode==='Favorites'?'No matching favorites. Use ☆ to add one.':state.rows.length?'No matching shortcuts.':'Add a shortcut or import a shortcut file for '+profile.name+'.');
+if(!rows.length)node(list,'p',mode==='Performance'?'No performance shortcuts for '+profile.name+'. Use Add shortcut to add a Performance link.':mode==='Recent'?'No recently opened libraries match.':mode==='Favorites'?'No matching favorites. Use ☆ to add one.':state.rows.length?'No matching shortcuts.':'Add a shortcut or import a shortcut file for '+profile.name+'.');
 for(let c of new Set(rows.map(r=>mode==='Recent'?'Recently opened':group(r)))){
 const panel=node(list,'details','');
 const head=node(panel,'summary',c);
@@ -325,7 +338,7 @@ function edit(r){
  version.replaceChildren();
  const groups=[...new Set([...profile.tabs,...standardTabs,...state.rows.map(tabOf)])].filter(t=>!['Favorites','Recent','All','Dev Tools'].includes(t));
  for(const t of groups)version.add(new Option(t,t));
- version.value=r&&tabOf(r)!=='Dev Tools'?tabOf(r):mode==='Dev Tools'||r?.customTab==='Dev Tools'?'Performance':groups.includes(mode)?mode:'New';
+ version.value=r&&tabOf(r)!=='Dev Tools'?tabOf(r):r?.customTab==='Dev Tools'?'Performance':groups.includes(mode)?mode:'New';
  rowNote.value=r?.memo||'';
  heading.textContent=r?'Edit shortcut':'Add shortcut';
  entry.value=r?destination(r):'';
@@ -381,7 +394,7 @@ for(const r of batch){
 }
 for(const row of batch)row.memo=rowNote.value.trim();
 if(editing){if(!editable(editing))batch[0].localOnly=true;Object.assign(editing,batch[0]);}else state.rows.push(...batch);
-save();box.close();q.value='';if(mode==='Dev Tools'&&batch[0].performance)toolMode='Performance';else mode='All';render()}catch(err){alert(err.message)}};
+save();box.close();q.value='';mode=batch[0].performance&&profile.tabs.includes('Performance')?'Performance':'All';render()}catch(err){alert(err.message)}};
 theme.onclick=()=>{state.dark=!state.dark;save();render()};q.oninput=()=>{if(q.value.trim())mode="All";searchClosed.clear();render()};env.onchange=()=>{state.environment=env.value;save();render()};
 document.onkeydown=e=>{if(box.open||gitBox.open||settingsBox.open)return;if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Enter'&&document.activeElement===q)list.querySelector('details[open] a')?.click()};
 function initialize(state,save){
@@ -514,7 +527,18 @@ function siteURL(path){
  const url=new URL(relativePath(path).replaceAll('{site}',activeHost().split('.')[0]),activeHome());
  return destination({url:url.href});
 }
+document.addEventListener?.('click',e=>{if(!perfMenu.contains(e.target))perfMenu.open=false});
+perfMenu.onkeydown=e=>{if(e.key==='Escape')perfMenu.open=false};
 function drawHeader(){
+ const shortcuts=state.rows.filter(r=>r.performance);
+ perfMenu.hidden=!shortcuts.length||!profile.tabs.includes('Performance');
+ perfLinks.replaceChildren();
+ for(const shortcut of shortcuts){
+  const a=node(perfLinks,'a',shortcut.name+' ↗');
+  a.href=destination(shortcut);a.target='_blank';a.rel='noopener noreferrer';
+  a.onclick=()=>{perfMenu.open=false;shortcut.time=Date.now();save();if(mode==='Recent')setTimeout(render,100)};
+ }
+
  openQuote.title='Open a Redwood quote on '+profile.name+' · '+env.value;
  quoteMessage.hidden=true;
  homeLink.href=activeHome();
@@ -670,7 +694,7 @@ siteForm.onsubmit=e=>{
   for(const value of [p.processId,p.documentId,p.saveActionId]){
    if(value&&!/^\d+$/.test(value))throw Error('Process, document and Save Action IDs must be numeric.');
   }
-  p.tabs=toolTabs(tabs);p.devToolsReady=true;
+  p.tabs=toolTabs(tabs);p.devToolsReady=true;p.performanceRestored=true;
   const sites=creating?[...registry.sites,p]:registry.sites.map(s=>s.id===id?p:s);
   saveProfile(p,sites);
  }catch(err){siteError.textContent=err.message;siteError.scrollIntoView({block:'center'})}
