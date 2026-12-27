@@ -27,19 +27,39 @@ body.compact article :is(a,button){padding:5px 8px}
 .primary,header i{background:var(--accent,#304dc1);color:var(--contrast,white)}
 body:not(.dark) .on{color:var(--ink);box-shadow:inset 0 -3px var(--accent)}
 @media(max-width:620px){#quick{display:flex;flex-wrap:wrap;gap:6px;width:100%;order:5}#homeLink{order:4;width:100%}#siteChoice{max-width:40vw}#siteForm{padding:0 10px}.pair{grid-template-columns:1fr}#settingsBox{width:96vw}#q{width:100px}}
+#quoteForm{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#quoteForm input{width:144px;min-width:100px;flex:1;margin:0;padding:14px;font-variant-numeric:tabular-nums}
+#quoteForm button{padding:15px}
+#quoteMessage{margin:8px 0;color:var(--muted);font-size:14px}
+#siteForm .bar:last-child{gap:6px}
+#siteForm .bar button{font-size:13px}
+#cloneInfo{background:var(--bg);padding:12px;border-radius:9px}
+#siteForm #cloneInfo p{margin:0}
+#actionHint{display:block;margin-bottom:12px}
+@media(max-width:690px){#quoteForm{flex-basis:100%}#quoteForm input{width:120px}}
 </style>
 <main><header><i>&lt;/&gt;</i><select id=siteChoice aria-label="CPQ site"></select><a id=homeLink class=grow target=_blank rel=noopener></a><div id=quick></div><button type=button id=gear aria-label="Site settings" title="Site settings">⚙</button><button id=theme aria-label="Switch theme">◐</button></header>
 <section><h1 id=siteHeading class=grow>CPQ shortcuts</h1><button id=toggleAll aria-controls=list>Collapse all</button><button id=gitOpen>Publish to GitHub</button><button class=primary id=add>＋ Add shortcut</button></section>
-<section style="margin:0"><input id=q class=grow type=search placeholder="Search all shortcuts and library names    /" aria-label=Search><select id=env aria-label=Environment></select></section>
+<section style="margin:0"><input id=q class=grow type=search placeholder="Search all shortcuts and library names    /" aria-label=Search><select id=env aria-label=Environment></select><form id=quoteForm><input id=quoteBs type=text inputmode=numeric placeholder="Quote BS ID" aria-label="Quote BS ID" autocomplete=off required><button class=primary id=openQuote>Open quote ↗</button></form></section>
+<p id=quoteMessage hidden role=status></p>
 <nav id=tabs></nav><div id=list></div><section style="margin:24px 0"><button id=backup>Export shortcuts</button><button id=restore>Import shortcuts</button><input type=file id=picker accept=".json" hidden><small id=syncHint>Save keeps edits local. Publish shares shortcuts publicly.</small></section><footer id=note>Press / to search and Enter to open the first match in a new tab.</footer></main>
 <dialog id=settingsBox aria-labelledby=settingsTitle>
 <form id=siteForm>
 <div class=bar><h2 id=settingsTitle class=grow>Site settings</h2><button type=button id=closeSettings aria-label="Close settings">✕</button></div>
 <p id=siteHint>Settings stay in this browser. Each site has its own shortcuts, favorites and history.</p>
+<div id=cloneInfo hidden><p id=cloneText></p></div>
 <div class=pair><label>Site name<input id=siteName required maxlength=40 placeholder="Client name"></label><label>Dashboard title<input id=siteTitle required maxlength=60></label></div>
 <details open><summary>Environments</summary>
 <p>Enter a site prefix like ricohcpqdev2 or paste an HTTPS site URL. The first environment is the default for a new site.</p>
 <div id=envRows></div><button type=button id=moreEnv>＋ Environment</button></details>
+<details id=variablesPanel><summary>CPQ variables</summary>
+<p>Changing a variable updates matching values in shortcuts and header links. Fixed links keep their original values. Check the IDs in the destination CPQ site.</p>
+<div class=pair>
+<label>Commerce process variable<input id=siteProcess placeholder="e.g. oraclecpqo"></label>
+<label>Process ID<input id=procId inputmode=numeric placeholder="36244034"></label>
+<label>Transaction document ID<input id=docId inputmode=numeric placeholder="36244074"></label>
+<label>Save Action ID<input id=saveId inputmode=numeric placeholder="36327757"></label>
+</div></details>
 <details><summary>Quick links in the header</summary>
 <p>Use a relative path or paste a CPQ URL. Links follow the active environment. Remove a row to hide it.</p>
 <div id=linkRows></div><button type=button id=moreLink>＋ Quick link</button></details>
@@ -53,15 +73,14 @@ body:not(.dark) .on{color:var(--ink);box-shadow:inset 0 -3px var(--accent)}
 <textarea id=tabList rows=7 aria-label="Visible tabs"></textarea>
 <p>Use Edit beside any shortcut to change its name, URL, group, category, notes or fixed environment.</p></details>
 <details><summary>Library links and appearance</summary>
-<label>Commerce process variable<input id=siteProcess placeholder="e.g. oraclecpqo"></label>
 <label>Library URL template<input id=siteTemplate placeholder="/path/to/editor?name={name}&process={process}"></label>
-<p>For library names only. Use {name} and optionally {process}. Full shortcut URLs keep their own parameters.</p>
+<p>Use {name} and optionally {process} for new library shortcuts.</p>
 <label>Accent color<input type=color id=accent></label>
 <label><input type=checkbox id=dense> Compact shortcut rows</label></details>
 <p role=alert id=siteError></p>
-<div class=bar><button class=primary>Save settings</button><button type=button id=newSite>＋ Add site</button><button type=button id=removeSite>Delete site</button></div>
+<div class=bar><button class=primary>Save settings</button><button type=button id=cloneSite>Clone site</button><button type=button id=newSite>＋ Add site</button><button type=button id=removeSite>Delete site</button></div>
 </form></dialog>
-<dialog id=box><form id=f><h2 id=heading></h2><label>Library variable or CPQ URL<textarea required rows=4 id=entry></textarea></label><label>Display name (optional for libraries)<input id=nickname placeholder="e.g. Quote approvals"></label><label>Group <select id=version><option>New</option><option>Old</option><option>Admin</option><option>Classic</option><option>Pricing Portal</option></select></label><br><br><label id=catLabel>Category<input required id=category></label><label style="display:block;margin-bottom:16px"><input style="min-width:0;width:auto;margin:0" type=checkbox id=keepHost> Always use the pasted environment</label><label>Notes<textarea id=rowNote rows=2></textarea></label><button class=primary>Save</button> <button type=button id=cancel>Cancel</button> <button type=button id=del>Delete</button></form></dialog>
+<dialog id=box><form id=f><h2 id=heading></h2><label>Library variable, action ID or CPQ URL<textarea required rows=4 id=entry></textarea></label><small hidden id=actionHint>Enter a numeric action ID or an action URL. The document ID comes from CPQ variables.</small><label>Display name (optional for libraries)<input id=nickname placeholder="e.g. Quote approvals"></label><label>Group <select id=version><option>New</option><option>Old</option><option>Admin</option><option>Classic</option><option>Pricing Portal</option></select></label><br><br><label id=catLabel>Category<input required id=category></label><label style="display:block;margin-bottom:16px"><input style="min-width:0;width:auto;margin:0" type=checkbox id=keepHost> Always use the pasted environment</label><label>Notes<textarea id=rowNote rows=2></textarea></label><button class=primary>Save</button> <button type=button id=cancel>Cancel</button> <button type=button id=del>Delete</button></form></dialog>
 <dialog id=gitBox style="width:min(580px,82vw)">
 <h2>Publish shortcuts to GitHub</h2>
 <p>CPQ-Quick-Navigators · main · shortcuts.json</p>
@@ -91,6 +110,38 @@ function readSites(){
 const registry=readSites();
 const profile=registry.sites.find(p=>p.id===registry.active)||ricoh;
 const isRicoh=profile.id==='ricoh';
+if(isRicoh){
+ profile.processId??='36244034';
+ profile.documentId??='36244074';
+ profile.saveActionId??='36327757';
+ if(!profile.actionsReady){
+  if(!profile.tabs.includes('Actions'))profile.tabs.splice(profile.tabs.includes('Quotes')?profile.tabs.indexOf('Quotes')+1:profile.tabs.length,0,'Actions');
+  profile.actionsReady=true;
+ }
+}
+function isAction(r){
+ return tabOf(r)==='Actions'||new URL(r.url).pathname.includes('/commerce/actions/');
+}
+function quoteURL(input){
+ const value=input.trim();
+ if(!/^[0-9]+$/.test(value)||!/[1-9]/.test(value))throw Error('Enter a positive numeric BS ID.');
+ if(!profile.process)throw Error('Set the Commerce process variable under ⚙ → CPQ variables.');
+ const u=new URL('/redwood/vp/cx-cpq/application/container/quotes/quotes-detail',activeHome());
+ u.searchParams.set('id',value);
+ u.searchParams.set('mode','live');
+ u.searchParams.set('processVariableName',profile.process);
+ return u.href;
+}
+quoteForm.onsubmit=e=>{
+ e.preventDefault();
+ try{
+  const url=quoteURL(quoteBs.value);
+  quoteMessage.hidden=true;
+  window.open(url,'_blank','noopener,noreferrer');
+ }catch(err){quoteMessage.textContent=err.message;quoteMessage.hidden=false;quoteBs.focus()}
+};
+quoteBs.oninput=()=>quoteMessage.hidden=true;
+
 const keyFor=id=>id==='ricoh'?'ricohBML1':'cpqNavigator.state.'+id;
 function address(value){
  const str=value.trim();
@@ -181,7 +232,7 @@ document.body.classList.toggle('dark',!!state.dark);
 drawHeader();
 tabs.replaceChildren();list.replaceChildren();
 for(let m of ['All',...profile.tabs])btn(tabs,m,()=>{q.value='';closed.clear();mode=m;render()}).className=m===mode?'on':'';
-let rows=state.rows.filter(r=>(r.name+' '+r.url+' '+group(r)+' '+(r.memo||'')).toLowerCase().includes(q.value.trim().toLowerCase())&&(mode==='All'||(mode==='Recent'?r.time:mode==='Favorites'?r.star:tabOf(r)===mode)));
+let rows=state.rows.filter(r=>(r.name+' '+r.url+' '+group(r)+' '+(r.memo||'')).toLowerCase().includes(q.value.trim().toLowerCase())&&(mode==='All'||(mode==='Recent'?r.time:mode==='Favorites'?r.star:mode==='Actions'?isAction(r):tabOf(r)===mode)));
 const anyOpen=()=>Array.from(list.children).some(p=>p.open);
 const syncLabel=()=>{toggleAll.textContent=anyOpen()?'Collapse all':'Expand all'};
 toggleAll.disabled=!rows.length;
@@ -216,6 +267,9 @@ let p=node(otherPanel||panel,'article','');btn(p,r.star?'★':'☆',()=>{r.star=
 let a=node(p,'a',r.name);a.href=destination(r);a.target='_blank';a.rel='noopener noreferrer';node(a,'span','↗');a.onclick=()=>{r.time=Date.now();save();if(mode==='Recent')setTimeout(render,100)};
 node(p,'small',r.fixed?r.host:env.value);btn(p,'Edit',()=>edit(r));if(r.memo)node(p,'small',r.memo).className='memo'}}}
 function setFields(){
+ actionHint.hidden=version.value!=='Actions';
+ if(version.value==='Actions')entry.placeholder='Action ID or full action URL';
+ else entry.placeholder='Paste one CPQ URL or enter library names, one per line';
  catLabel.hidden=category.disabled=['Admin','Classic','Pricing Portal'].includes(version.value);
 }
 version.onchange=()=>{setFields();if(version.value==='Quotes')keepHost.checked=true};
@@ -230,12 +284,16 @@ function edit(r){
  entry.value=r?destination(r):'';
  entry.placeholder='Paste one CPQ URL or enter library names, one per line';
  nickname.value=r?.name||'';
- category.value=r?.c||'Pricing';
+ category.value=r?.c||(mode==='Actions'?'Commerce':'Pricing');
  keepHost.checked=r?!!r.fixed:version.value==='Quotes';
  setFields();del.hidden=!r;box.showModal()
 }
 function makeRow(url,label,section,cat,fixed){
- if(/^\w+$/.test(url)){
+ if(section==='Actions'&&/^\d+$/.test(url)){
+  if(!profile.documentId)throw Error('Set the transaction document ID in CPQ variables first.');
+  label=label.trim()||'Action '+url;
+  url=siteURL('/admin/commerce/actions/edit_action.jsp?id='+url+'&doc_id='+profile.documentId);
+ }else if(/^\w+$/.test(url)){
   if(profile.template.includes('{process}')&&!profile.process)throw Error('Set the Commerce process variable in site settings first, or paste a full URL.');
   url=siteURL(profile.template.replaceAll('{name}',encodeURIComponent(url)).replaceAll('{process}',encodeURIComponent(profile.process)));
  }
@@ -410,6 +468,8 @@ function siteURL(path){
  return destination({url:url.href});
 }
 function drawHeader(){
+ openQuote.title='Open a Redwood quote on '+profile.name+' · '+env.value;
+ quoteMessage.hidden=true;
  homeLink.href=activeHome();
  homeLink.textContent=env.value+' · '+activeHost().split('.')[0]+' ↗';
  quick.replaceChildren();
@@ -448,13 +508,66 @@ function settingRow(parent,pair=['','']){
 function readPairs(parent){
  return Array.from(parent.children,row=>Array.from(row.querySelectorAll('input'),input=>input.value.trim()));
 }
-function openSettings(create){
+let cloning=false;
+function canClone(r){
+ return !r.fixed&&!r.quote&&!/\/quotes-detail\/?$/i.test(new URL(r.url).pathname);
+}
+function mapVariables(raw,from,to,newHost){
+ const u=new URL(raw,'https://example.org');
+ const names={process:'process',processvariablename:'process',process_id:'processId',processid:'processId',bm_cm_process_id:'processId',documentid:'documentId',document_id:'documentId',doc_id:'documentId'};
+ if(u.pathname.endsWith('/actions/edit_action.jsp'))names.id='saveActionId';
+ for(const [key,value] of [...u.searchParams]){
+  const field=names[key.toLowerCase()];
+  if(field&&from[field]&&value===from[field]&&to[field]!==value)u.searchParams.set(key,to[field]);
+ }
+ if(newHost){
+  u.host=newHost;
+  u.pathname=u.pathname.replace(/^\/uix\/r\/[^/]+\//,'/uix/r/'+newHost.split('.')[0]+'/');
+ }
+ return raw.startsWith('/')?relativePath(u.href):u.href;
+}
+function saveProfile(p,sites){
+ const remap=cloning||(!creating&&['process','processId','documentId','saveActionId'].some(k=>p[k]!== (profile[k]||'')));
+ let next;
+ if(remap){
+  const target=cloning?p.envs[0][1]:null;
+  p.links=p.links.map(([label,path])=>[label,mapVariables(path,profile,p)]);
+  const rows=(cloning?state.rows.filter(canClone):state.rows).map(r=>{
+   if(r.fixed)return r;
+   const url=mapVariables(r.url,profile,p,target);
+   const copy={...r,url,host:new URL(url).hostname.split('.')[0]};
+   if(cloning){delete copy.time;delete copy.star}
+   return copy;
+  });
+  next=cloning?{rows,setupComplete:true,dark:state.dark,environment:p.envs[0][0]}:{...state,rows};
+ }
+ const key=keyFor(p.id),previous=localStorage[key];
+ try{
+  if(next)localStorage[key]=JSON.stringify(next);
+  localStorage[settingsKey]=JSON.stringify({active:p.id,sites});
+ }catch(err){
+  if(next){if(previous==null)localStorage.removeItem(key);else localStorage[key]=previous}
+  throw Error('Could not save the site. Check available browser storage.');
+ }
+ location.reload();
+}
+function openSettings(create,clone=false){
+ cloning=clone;
+ cloneSite.hidden=create;
+ cloneInfo.hidden=!clone;
+ variablesPanel.open=create;
+ if(clone){
+  const count=state.rows.filter(canClone).length;
+  cloneText.textContent='Copy '+count+' switchable shortcuts, tabs, header links and appearance from '+profile.name+'. Enter the destination host and review CPQ variables. Saved quotes, fixed shortcuts, favorites and history stay on the original site.';
+ }
+
  creating=create;
  manageLinks.hidden=create;chooseRow.replaceChildren();
  state.rows.forEach((r,i)=>chooseRow.add(new Option(group(r)+' / '+r.name,String(i))));
  changeRow.disabled=!state.rows.length;chooseRow.value='0';
- const p=create?blankSite():profile;
- settingsTitle.textContent=create?'Add CPQ site':'Customize '+p.name;
+ const p=clone?{...profile,name:profile.name+' copy',envs:[[profile.envs[0][0],'']]}:create?blankSite():profile;
+ procId.value=p.processId||'';docId.value=p.documentId||'';saveId.value=p.saveActionId||'';
+ settingsTitle.textContent=clone?'Clone '+profile.name:create?'Add CPQ site':'Customize '+p.name;
  siteError.textContent='';siteName.value=p.name;siteTitle.value=p.title;
  siteTemplate.value=p.template;siteProcess.value=p.process;tabList.value=p.tabs.join('\n');
  dense.checked=p.dense;accent.value=p.accent;
@@ -475,6 +588,7 @@ box.onclose=()=>{
  state.rows.forEach((r,i)=>chooseRow.add(new Option(group(r)+' / '+r.name,String(i))));
  changeRow.disabled=!state.rows.length;
 };
+cloneSite.onclick=()=>openSettings(true,true);
 newSite.onclick=()=>openSettings(true);
 closeSettings.onclick=()=>settingsBox.close();
 moreEnv.onclick=()=>settingRow(envRows);
@@ -499,8 +613,18 @@ siteForm.onsubmit=e=>{
   const tabs=tabList.value.split(/\r?\n/).map(t=>t.trim()).filter(t=>t&&t!=='All');
   if(new Set(tabs.map(t=>t.toLowerCase())).size!==tabs.length)throw Error('Remove duplicate tab names.');
   const p={id,name,title,envs,links,tabs,template,process:siteProcess.value.trim(),accent:accent.value,dense:dense.checked};
+  p.processId=procId.value.trim();p.documentId=docId.value.trim();p.saveActionId=saveId.value.trim();
+  p.actionsReady=true;
+  if(!creating||cloning){
+   for(const field of ['process','processId','documentId','saveActionId']){
+    if(profile[field]&&!p[field])throw Error('Complete the existing CPQ variables before saving.');
+   }
+  }
+  for(const value of [p.processId,p.documentId,p.saveActionId]){
+   if(value&&!/^\d+$/.test(value))throw Error('Process, document and Save Action IDs must be numeric.');
+  }
   const sites=creating?[...registry.sites,p]:registry.sites.map(s=>s.id===id?p:s);
-  selectSite(id,sites);
+  saveProfile(p,sites);
  }catch(err){siteError.textContent=err.message;siteError.scrollIntoView({block:'center'})}
 };
 const editable=r=>!r.localOnly&&!r.performance&&!r.quote&&(r.manual||(!r.admin&&!r.classic&&!r.portal));
