@@ -150,12 +150,27 @@ if(isRicoh){
   profile.actionsReady=true;
  }
 }
+// Resolve older Performance and Quick Link labels without rewriting saved shortcuts.
+function quickAlias(name){
+ return /^(?:performance|quick[\s_-]*links?)$/i.test(String(name||'').trim());
+}
+function resolveQuickTab(p){
+ const matches=p.tabs.filter(quickAlias);
+ const preferred=p.quickTab||'Performance';
+ if(p.tabs.includes(preferred)&&!quickAlias(preferred))return preferred;
+ return matches.find(t=>/^quick/i.test(t.trim()))||matches[0]||preferred;
+}
 if(isRicoh&&!profile.quickTabReady){
  profile.quickTab='Quick Link';
- profile.tabs=[...new Set(profile.tabs.map(t=>/^(performance|quick links?)$/i.test(t)?'Quick Link':t))];
+ profile.tabs=profile.tabs.map(t=>/^performance$/i.test(t)?'Quick Link':t);
  profile.quickTabReady=true;
 }
-const quickTab=profile.quickTab||'Performance';
+const quickTab=resolveQuickTab(profile);
+profile.quickTab=quickTab;
+profile.tabs=toolTabs(profile.tabs.map(t=>quickAlias(quickTab)&&quickAlias(t)?quickTab:t));
+function belongsToQuick(r){
+ return !!r.performance||!!r.customTab&&(quickAlias(r.customTab)||r.customTab===quickTab);
+}
 function isAction(r){
  return tabOf(r)==='Actions'||new URL(r.url).pathname.includes('/commerce/actions/');
 }
@@ -190,8 +205,8 @@ const hosts=profile.envs.map(pair=>address(pair[1]));
 function trusted(u){
  return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&(u.hostname.endsWith('.bigmachines.com')||hosts.includes(u.hostname));
 }
-function tabOf(r){return (r.performance||(isRicoh&&/^quick links?$/i.test(r.customTab||'')))?quickTab:r.customTab||(r.quote?'Quotes':r.admin?'Admin':r.classic?'Classic':r.portal?'Pricing Portal':r.old?'Old':'New')}
-function group(r){return r.customTab?r.customTab+' · '+r.c:r.quote?r.c:['New','Old'].includes(tabOf(r))?tabOf(r)+' · '+r.c:tabOf(r)}
+function tabOf(r){return belongsToQuick(r)?quickTab:r.customTab||(r.quote?'Quotes':r.admin?'Admin':r.classic?'Classic':r.portal?'Pricing Portal':r.old?'Old':'New')}
+function group(r){return belongsToQuick(r)?quickTab:r.customTab?r.customTab+' · '+r.c:r.quote?r.c:['New','Old'].includes(tabOf(r))?tabOf(r)+' · '+r.c:tabOf(r)}
 
 const base='https://ricohcpqdev2.bigmachines.com/cpq/redwood/vp/cx-cpq/application/container/bml/bml-edit?document=transaction&mode=edit&name=getQuoteData_c&process=oraclecpqo&type=commerce';
 function item(s,c,label=""){
@@ -307,6 +322,7 @@ panel.open=expand;
 }
 syncLabel();
 };
+if(mode===quickTab&&!q.value.trim())offerRecovery();
 if(mode==='Recent')rows.sort((a,b)=>b.time-a.time);
 if(!rows.length)node(list,'p',mode===quickTab?'No shortcuts here yet. Use Add shortcut to create one.':mode==='Recent'?'No recently opened libraries match.':mode==='Favorites'?'No matching favorites. Use ☆ to add one.':state.rows.length?'No matching shortcuts.':'Add a shortcut or import a shortcut file for '+profile.name+'.');
 for(let c of new Set(rows.map(r=>mode==='Recent'?'Recently opened':group(r)))){
@@ -383,7 +399,7 @@ picker.onchange=async()=>{
  }catch{alert('Choose a valid CPQ shortcuts export.')}finally{picker.value=''}
 };
 add.onclick=()=>edit();cancel.onclick=()=>box.close();
-del.onclick=()=>{if(confirm('Remove this shortcut from the dashboard?')){state.rows=state.rows.filter(r=>r!==editing);save();box.close();render()}};
+del.onclick=()=>{if(confirm('Remove this shortcut from the dashboard?')){if(belongsToQuick(editing))state.quickHistory=rememberQuickLinks([editing]);state.rows=state.rows.filter(r=>r!==editing);save();box.close();render()}};
 f.onsubmit=e=>{e.preventDefault();try{
 const lines=entry.value.trim().split(/\n+/).map(s=>s.trim()).filter(Boolean);
 if(!lines.length||lines.length>1&&(editing||nickname.value.trim()))throw Error('Use one link per display name, or leave the name blank for multiple libraries.');
@@ -691,13 +707,54 @@ siteForm.onsubmit=e=>{
    const added=tabs.filter(t=>!profile.tabs.includes(t));
    if(removed.length===1&&removed[0]===quickTab&&added.length===1&&(!standardTabs.includes(added[0])||added[0]==='Performance')&&!['Dev Tools','Actions'].includes(added[0]))p.quickTab=added[0];
   }
-  p.tabs=toolTabs(tabs);p.devToolsReady=true;p.performanceRestored=true;
+  p.tabs=toolTabs(tabs);
+  if(p.quickTabReady){
+   p.quickTab=resolveQuickTab(p);
+   if(quickAlias(p.quickTab))p.tabs=toolTabs(p.tabs.map(t=>quickAlias(t)?p.quickTab:t));
+  }
+  p.devToolsReady=true;p.performanceRestored=true;
   const sites=creating?[...registry.sites,p]:registry.sites.map(s=>s.id===id?p:s);
   saveProfile(p,sites);
  }catch(err){siteError.textContent=err.message;siteError.scrollIntoView({block:'center'})}
 };
 const editable=r=>!r.quote&&(r.performance||(!r.localOnly&&(r.manual||(!r.admin&&!r.classic&&!r.portal))));
 const defaultQuickLinks=performanceLinks.map(([name,path])=>({name,url:new URL(path,base).href,performance:true}));
+// Keep recovery data inside this site's local state, never in the published snapshot.
+function recoverableLinks(){
+ const used=new Set(state.rows.map(destination));
+ const candidates=[...(state.quickHistory||[]),...(state.githubBase||[]),...(isRicoh?defaultQuickLinks:[])];
+ return candidates.filter(r=>{
+  if(!belongsToQuick(r))return false;
+  try{
+   const link=destination(r);
+   if(!trusted(new URL(link))||used.has(link))return false;
+   used.add(link);return true;
+  }catch{return false}
+ });
+}
+function offerRecovery(){
+ const missing=recoverableLinks();
+ if(!missing.length)return;
+ const panel=node(list,'details','');
+ node(panel,'summary','Restore missing links ('+missing.length+')');
+ for(const row of missing){
+  const line=node(panel,'article','');
+  node(line,'strong',row.name);
+  node(line,'small',destination(row)).style.overflowWrap='anywhere';
+  btn(line,'Restore',()=>{
+   if(!state.rows.some(r=>destination(r)===destination(row))){
+    state.rows.push({...row,performance:true,customTab:''});
+    save();
+   }
+   closed.delete(quickTab);render();
+  });
+ }
+}
+function rememberQuickLinks(rows){
+ const history=new Map();
+ for(const r of [...rows,...(state.quickHistory||[])])if(belongsToQuick(r)&&!history.has(r.url))history.set(r.url,{...r});
+ return Array.from(history.values()).slice(0,200);
+}
 function sharedRows(rows,permitted=hosts){
  return rows.filter(editable).map(r=>{
   const parsed=new URL(r.url);
@@ -727,6 +784,8 @@ function cleanSettings(input){
   envs:pairs(p.envs,address),links:pairs(p.links,relativePath),process:text(p.process),
   processId:text(p.processId),documentId:text(p.documentId),saveActionId:text(p.saveActionId),
   template:relativePath(text(p.template)),accent:text(p.accent),dense:!!p.dense};
+ result.quickTab=resolveQuickTab(result);
+ if(quickAlias(result.quickTab))result.tabs=toolTabs(result.tabs.map(t=>quickAlias(t)?result.quickTab:t));
  const unique=values=>new Set(values.map(v=>v.toLowerCase())).size===values.length;
  if(!result.envs.length||!unique(result.envs.map(e=>e[0]))||!unique(['All',...result.tabs])||
     !/^#[a-f\d]{6}$/i.test(result.accent)||!result.template.includes('{name}')||
@@ -763,7 +822,7 @@ function applySnapshot(snapshot){
   const prev=personal.get(r.url);
   return {...r,star:!!prev?.star,time:prev?.time||0};
  }).concat(builtins);
- const next={...state,rows:updated,githubBase:rows,githubSettings:settings,githubRevision:revision};
+ const next={...state,quickHistory:rememberQuickLinks(state.rows),rows:updated,githubBase:rows,githubSettings:settings,githubRevision:revision};
  if(changed){
   const latest=readSites();
   const stored=latest.sites.find(p=>p.id==='ricoh');
