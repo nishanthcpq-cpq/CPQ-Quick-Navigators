@@ -64,7 +64,7 @@ body:not(.dark) .on{color:var(--ink);box-shadow:inset 0 -3px var(--accent)}
 <dialog id=settingsBox aria-labelledby=settingsTitle>
 <form id=siteForm>
 <div class=bar><h2 id=settingsTitle class=grow>Site settings</h2><button type=button id=closeSettings aria-label="Close settings">✕</button></div>
-<p id=siteHint>Settings stay in this browser. Each site has its own shortcuts, favorites and history.</p>
+<p id=siteHint>Save applies changes in this browser. On Ricoh, use Publish to GitHub to share settings and shortcuts publicly.</p>
 <div id=cloneInfo hidden><p id=cloneText></p></div>
 <div class=pair><label>Site name<input id=siteName required maxlength=40 placeholder="Client name"></label><label>Dashboard title<input id=siteTitle required maxlength=60></label></div>
 <details open><summary>Environments</summary>
@@ -100,7 +100,7 @@ body:not(.dark) .on{color:var(--ink);box-shadow:inset 0 -3px var(--accent)}
 </form></dialog>
 <dialog id=box><form id=f><h2 id=heading></h2><label>Library variable, action ID or CPQ URL<textarea required rows=4 id=entry></textarea></label><small hidden id=actionHint>Enter a numeric action ID or an action URL. The document ID comes from CPQ variables.</small><label>Display name (optional for libraries)<input id=nickname placeholder="e.g. Quote approvals"></label><label>Group <select id=version><option>New</option><option>Old</option><option>Admin</option><option>Classic</option><option>Pricing Portal</option></select></label><br><br><label id=catLabel>Category<input required id=category></label><label style="display:block;margin-bottom:16px"><input style="min-width:0;width:auto;margin:0" type=checkbox id=keepHost> Always use the pasted environment</label><label>Notes<textarea id=rowNote rows=2></textarea></label><button class=primary>Save</button> <button type=button id=cancel>Cancel</button> <button type=button id=del>Delete</button></form></dialog>
 <dialog id=gitBox style="width:min(580px,82vw)">
-<h2>Publish shortcuts to GitHub</h2>
+<h2>Publish Ricoh settings and shortcuts</h2>
 <p>CPQ-Quick-Navigators · main · shortcuts.json</p>
 <p><strong>Public repository.</strong> Check names, URLs and notes for confidential data. Anyone can read published changes and their history.</p>
 <div id=review style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:30vh;overflow:auto;font-size:14px"></div>
@@ -128,6 +128,8 @@ function readSites(){
  try{return JSON.parse(localStorage[settingsKey]||'null')||{sites:[ricoh],active:'ricoh'}}
  catch{return {sites:[ricoh],active:'ricoh'}}
 }
+const openedRegistry=localStorageSafe();
+function localStorageSafe(){try{return localStorage[settingsKey]}catch{return null}}
 const registry=readSites();
 const profile=registry.sites.find(p=>p.id===registry.active)||ricoh;
 const isRicoh=profile.id==='ricoh';
@@ -148,6 +150,12 @@ if(isRicoh){
   profile.actionsReady=true;
  }
 }
+if(isRicoh&&!profile.quickTabReady){
+ profile.quickTab='Quick Link';
+ profile.tabs=[...new Set(profile.tabs.map(t=>/^(performance|quick links?)$/i.test(t)?'Quick Link':t))];
+ profile.quickTabReady=true;
+}
+const quickTab=profile.quickTab||'Performance';
 function isAction(r){
  return tabOf(r)==='Actions'||new URL(r.url).pathname.includes('/commerce/actions/');
 }
@@ -182,7 +190,7 @@ const hosts=profile.envs.map(pair=>address(pair[1]));
 function trusted(u){
  return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&(u.hostname.endsWith('.bigmachines.com')||hosts.includes(u.hostname));
 }
-function tabOf(r){return r.customTab||(r.performance?'Performance':r.quote?'Quotes':r.admin?'Admin':r.classic?'Classic':r.portal?'Pricing Portal':r.old?'Old':'New')}
+function tabOf(r){return (r.performance||(isRicoh&&/^quick links?$/i.test(r.customTab||'')))?quickTab:r.customTab||(r.quote?'Quotes':r.admin?'Admin':r.classic?'Classic':r.portal?'Pricing Portal':r.old?'Old':'New')}
 function group(r){return r.customTab?r.customTab+' · '+r.c:r.quote?r.c:['New','Old'].includes(tabOf(r))?tabOf(r)+' · '+r.c:tabOf(r)}
 
 const base='https://ricohcpqdev2.bigmachines.com/cpq/redwood/vp/cx-cpq/application/container/bml/bml-edit?document=transaction&mode=edit&name=getQuoteData_c&process=oraclecpqo&type=commerce';
@@ -300,7 +308,7 @@ panel.open=expand;
 syncLabel();
 };
 if(mode==='Recent')rows.sort((a,b)=>b.time-a.time);
-if(!rows.length)node(list,'p',mode==='Performance'?'No performance shortcuts for '+profile.name+'. Use Add shortcut to add a Performance link.':mode==='Recent'?'No recently opened libraries match.':mode==='Favorites'?'No matching favorites. Use ☆ to add one.':state.rows.length?'No matching shortcuts.':'Add a shortcut or import a shortcut file for '+profile.name+'.');
+if(!rows.length)node(list,'p',mode===quickTab?'No shortcuts here yet. Use Add shortcut to create one.':mode==='Recent'?'No recently opened libraries match.':mode==='Favorites'?'No matching favorites. Use ☆ to add one.':state.rows.length?'No matching shortcuts.':'Add a shortcut or import a shortcut file for '+profile.name+'.');
 for(let c of new Set(rows.map(r=>mode==='Recent'?'Recently opened':group(r)))){
 const panel=node(list,'details','');
 const head=node(panel,'summary',c);
@@ -330,9 +338,9 @@ version.onchange=()=>{setFields();if(version.value==='Quotes')keepHost.checked=t
 function edit(r){
  editing=r;
  version.replaceChildren();
- const groups=[...new Set([...profile.tabs,...standardTabs,...state.rows.map(tabOf)])].filter(t=>!['Favorites','Recent','All','Dev Tools'].includes(t));
+ const groups=[...new Set([...profile.tabs,...standardTabs.map(t=>t==='Performance'?quickTab:t),...state.rows.map(tabOf)])].filter(t=>!['Favorites','Recent','All','Dev Tools'].includes(t));
  for(const t of groups)version.add(new Option(t,t));
- version.value=r&&tabOf(r)!=='Dev Tools'?tabOf(r):r?.customTab==='Dev Tools'?'Performance':groups.includes(mode)?mode:'New';
+ version.value=r&&tabOf(r)!=='Dev Tools'?tabOf(r):r?.customTab==='Dev Tools'?quickTab:groups.includes(mode)?mode:'New';
  rowNote.value=r?.memo||'';
  heading.textContent=r?'Edit shortcut':'Add shortcut';
  entry.value=r?destination(r):'';
@@ -352,7 +360,7 @@ function makeRow(url,label,section,cat,fixed){
   url=siteURL(profile.template.replaceAll('{name}',encodeURIComponent(url)).replaceAll('{process}',encodeURIComponent(profile.process)));
  }
  const row=item(url,['Admin','Classic','Pricing Portal'].includes(section)?section:cat,label);
- return {...row,manual:true,admin:section==='Admin',classic:section==='Classic',portal:section==='Pricing Portal',old:section==='Old',performance:section==='Performance',quote:section==='Quotes',customTab:standardTabs.includes(section)?'':section,fixed:!!fixed}
+ return {...row,manual:true,admin:section==='Admin',classic:section==='Classic',portal:section==='Pricing Portal',old:section==='Old',performance:section===quickTab,quote:section==='Quotes',customTab:section===quickTab||standardTabs.includes(section)?'':section,fixed:!!fixed}
 }
 backup.onclick=()=>{
  const a=document.createElement('a');
@@ -388,7 +396,7 @@ for(const r of batch){
 }
 for(const row of batch)row.memo=rowNote.value.trim();
 if(editing){if(!editable(editing))batch[0].localOnly=true;Object.assign(editing,batch[0]);}else state.rows.push(...batch);
-save();box.close();q.value='';mode=batch[0].performance&&profile.tabs.includes('Performance')?'Performance':'All';render()}catch(err){alert(err.message)}};
+save();box.close();q.value='';mode=batch[0].performance&&profile.tabs.includes(quickTab)?quickTab:'All';render()}catch(err){alert(err.message)}};
 theme.onclick=()=>{state.dark=!state.dark;save();render()};q.oninput=()=>{if(q.value.trim())mode="All";searchClosed.clear();render()};env.onchange=()=>{state.environment=env.value;save();render()};
 document.onkeydown=e=>{if(box.open||gitBox.open||settingsBox.open)return;if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Enter'&&document.activeElement===q)list.querySelector('details[open] a')?.click()};
 function initialize(state,save){
@@ -454,6 +462,10 @@ if(!state.globalSearchV1){
 }
 return state.rows;
 }
+const performanceLinks=[
+ ['Download','/admin/bulkservices/list_entities.jsp'],
+ ['Performance Logs','/admin/pages/performanceLogsList']
+];
 if(isRicoh&&!state.setupComplete){
 initialize(state,save);
 const classicLinks=[
@@ -481,10 +493,6 @@ for(const quote of tradeInQuotes){
  if(saved)Object.assign(saved,quote,{old:false,admin:false,classic:false,portal:false});
  else state.rows.push(quote);
 }
-const performanceLinks=[
- ['Download','/admin/bulkservices/list_entities.jsp'],
- ['Performance Logs','/admin/pages/performanceLogsList']
-];
 const previousDownloadUrl=new URL('/admin/bulkservices/list_filter_fields.jsp',base).href;
 for(const [name,path] of performanceLinks){
  const url=new URL(path,base).href;
@@ -551,7 +559,7 @@ document.body.style.setProperty('--accent',profile.accent);
 const rgb=profile.accent.match(/[0-9a-f]{2}/gi).map(x=>parseInt(x,16));
 document.body.style.setProperty('--contrast',rgb[0]*.299+rgb[1]*.587+rgb[2]*.114>155?'#101624':'white');
 gitOpen.hidden=!isRicoh;
-syncHint.textContent=isRicoh?'Site settings, built-in admin links, quotes and performance links stay local. Review shared links before publishing.':'Saved in this browser only. Export shortcuts to keep a copy.';
+syncHint.textContent=isRicoh?'Publish shares Ricoh settings and eligible shortcuts publicly. Other clients, saved quotes, history and favorites stay local.':'Saved in this browser only. Export shortcuts to keep a copy.';
 let creating=false;
 function settingRow(parent,pair=['','']){
  const row=node(parent,'div','');row.className='settingRow';
@@ -677,57 +685,125 @@ siteForm.onsubmit=e=>{
   for(const value of [p.processId,p.documentId,p.saveActionId]){
    if(value&&!/^\d+$/.test(value))throw Error('Process, document and Save Action IDs must be numeric.');
   }
+  if(!creating||cloning){
+   p.quickTab=quickTab;p.quickTabReady=true;
+   const removed=profile.tabs.filter(t=>!tabs.includes(t));
+   const added=tabs.filter(t=>!profile.tabs.includes(t));
+   if(removed.length===1&&removed[0]===quickTab&&added.length===1&&(!standardTabs.includes(added[0])||added[0]==='Performance')&&!['Dev Tools','Actions'].includes(added[0]))p.quickTab=added[0];
+  }
   p.tabs=toolTabs(tabs);p.devToolsReady=true;p.performanceRestored=true;
   const sites=creating?[...registry.sites,p]:registry.sites.map(s=>s.id===id?p:s);
   saveProfile(p,sites);
  }catch(err){siteError.textContent=err.message;siteError.scrollIntoView({block:'center'})}
 };
-const editable=r=>!r.localOnly&&!r.performance&&!r.quote&&(r.manual||(!r.admin&&!r.classic&&!r.portal));
-function sharedRows(rows){
+const editable=r=>!r.quote&&(r.performance||(!r.localOnly&&(r.manual||(!r.admin&&!r.classic&&!r.portal))));
+const defaultQuickLinks=performanceLinks.map(([name,path])=>({name,url:new URL(path,base).href,performance:true}));
+function sharedRows(rows,permitted=hosts){
  return rows.filter(editable).map(r=>{
-  const clean=item(r.url,r.c||'Pricing',r.name);
-  for(const k of ['manual','old','admin','classic','portal','fixed'])if(r[k])clean[k]=true;
+  const parsed=new URL(r.url);
+  if(!(parsed.protocol==='https:'&&!parsed.port&&!parsed.username&&!parsed.password&&(parsed.hostname.endsWith('.bigmachines.com')||permitted.includes(parsed.hostname))))throw Error('Check the shortcut host before publishing.');
+  const clean={name:r.name.trim(),c:r.c||'Pricing',url:parsed.href,host:parsed.hostname.split('.')[0]};
+  for(const k of ['manual','old','admin','classic','portal','fixed','performance'])if(r[k])clean[k]=true;
   if(r.customTab)clean.customTab=String(r.customTab);
   if(r.memo)clean.memo=String(r.memo);
   return clean;
  });
 }
-const initialRows=isRicoh?sharedRows(initialize({rows:structuredClone(defaults)},()=>{})):[];
+const initialRows=isRicoh?sharedRows([...initialize({rows:structuredClone(defaults)},()=>{}),...defaultQuickLinks]):[];
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const defaultSettings={
+ name:'Ricoh', title:'CPQ shortcuts',
+ tabs:['New','Old','Quotes','Actions','Quick Link','Admin','Classic','Pricing Portal','Favorites','Recent','Dev Tools'],
+ quickTab:'Quick Link',envs:ricoh.envs.map(([k,v])=>[k,address(v)]),links:ricoh.links,
+ process:'oraclecpqo',processId:'36244034',documentId:'36244074',saveActionId:'36327757',
+ template:templatePath,accent:'#304dc1',dense:false
+};
+const settingNames={name:'Client name',title:'Dashboard title',tabs:'Tab names and order',quickTab:'Quick Link group',envs:'Environments',links:'Header links',process:'Commerce process',processId:'Process ID',documentId:'Document ID',saveActionId:'Save Action ID',template:'Library template',accent:'Accent color',dense:'Compact mode'};
+function cleanSettings(input){
+ const p={...defaultSettings,...input};
+ const text=v=>{if(typeof v!=='string'||!v.trim())throw Error('Invalid site setting.');return v.trim()};
+ const pairs=(values,convert)=>values.map(([a,b])=>[text(a),convert(text(b))]);
+ const result={name:text(p.name),title:text(p.title),tabs:p.tabs.map(text),quickTab:text(p.quickTab),
+  envs:pairs(p.envs,address),links:pairs(p.links,relativePath),process:text(p.process),
+  processId:text(p.processId),documentId:text(p.documentId),saveActionId:text(p.saveActionId),
+  template:relativePath(text(p.template)),accent:text(p.accent),dense:!!p.dense};
+ const unique=values=>new Set(values.map(v=>v.toLowerCase())).size===values.length;
+ if(!result.envs.length||!unique(result.envs.map(e=>e[0]))||!unique(['All',...result.tabs])||
+    !/^#[a-f\d]{6}$/i.test(result.accent)||!result.template.includes('{name}')||
+    ![result.processId,result.documentId,result.saveActionId].every(v=>/^\d+$/.test(v)))throw Error('Invalid published settings.');
+ return result;
+}
+function settingsDiff(before,after){
+ return Object.keys(defaultSettings).filter(k=>!same(before[k],after[k]));
+}
+const currentSettings=()=>cleanSettings(profile);
+const baseSettings=()=>state.githubSettings||defaultSettings;
+if(state.githubBase&&!state.githubSettings&&!state.githubBase.some(r=>r.performance))state.githubBase.push(...sharedRows(defaultQuickLinks));
 const baseline=()=>state.githubBase||initialRows;
 const currentRows=()=>sharedRows(state.rows);
+const matches=(snapshot,rows,settings)=>same(snapshot.rows,rows)&&same(snapshot.settings,settings);
+const unchanged=()=>same(currentRows(),baseline())&&same(currentSettings(),baseSettings());
 function status(){
  if(!isRicoh)return;
- gitOpen.textContent=same(currentRows(),baseline())?'Publish to GitHub':'Publish to GitHub •';
+ try{gitOpen.textContent=unchanged()?'Publish to GitHub':'Publish to GitHub •'}
+ catch{gitOpen.textContent='Review site settings'}
 }
-function applyRows(rows,revision){
+function remember(snapshot){
+ state.githubSettings=snapshot.settings;
+ state.githubBase=snapshot.rows;
+ state.githubRevision=snapshot.revision;
+ save();status();
+}
+function applySnapshot(snapshot){
+ const {rows,settings,revision}=snapshot;
+ const changed=!same(settings,currentSettings());
  const personal=new Map(state.rows.map(r=>[r.url,r]));
- const builtins=state.rows.filter(r=>!editable(r));
- state.rows=rows.map(r=>{
+ const builtins=state.rows.filter(r=>!editable(r)).map(r=>changed&&!r.fixed?{...r,url:mapVariables(r.url,profile,settings)}:r);
+ const updated=rows.map(r=>{
   const prev=personal.get(r.url);
   return {...r,star:!!prev?.star,time:prev?.time||0};
  }).concat(builtins);
- state.githubBase=rows;
- state.githubRevision=revision;
- save();render();
+ const next={...state,rows:updated,githubBase:rows,githubSettings:settings,githubRevision:revision};
+ if(changed){
+  const latest=readSites();
+  const stored=latest.sites.find(p=>p.id==='ricoh');
+  if(localStorageSafe()!==openedRegistry||!stored||latest.active!=='ricoh'||stored.name!==profile.name)throw Error('Client changed. Refresh this page first.');
+  const nextProfile={...profile,...settings,quickTabReady:true};
+  const sites=latest.sites.map(p=>p.id==='ricoh'?nextProfile:p);
+  const previous=localStorage[storageKey];
+  try{
+   localStorage[storageKey]=JSON.stringify(next);
+   localStorage[settingsKey]=JSON.stringify({...latest,sites});
+  }catch(e){if(previous!=null)localStorage[storageKey]=previous;throw e}
+  location.reload();return;
+ }
+ state=next;save();render();
 }
 const endpoint='https://api.github.com/repos/nishanthcpq-cpq/CPQ-Quick-Navigators/contents/shortcuts.json';
 function parseSnapshot(data){
- if(!Number.isSafeInteger(data.revision)||data.revision<0||!Array.isArray(data.rows))throw Error('Invalid GitHub data');
- const rows=data.revision===0?initialRows:sharedRows(data.rows);
- if(data.revision&&rows.length!==data.rows.length)throw Error('Invalid shortcut data');
- return {rows,revision:data.revision};
+ if(!Number.isSafeInteger(data.revision)||data.revision<0||(!(data.schema===2&&data.useDefaults===true)&&!Array.isArray(data.rows)))throw Error('Invalid GitHub data');
+ const settings=cleanSettings(data.settings||{});
+ const rows=data.revision===0||data.useDefaults===true?initialRows:sharedRows(data.rows,settings.envs.map(pair=>pair[1]));
+ if(data.revision&&!data.useDefaults&&rows.length!==data.rows.length)throw Error('Invalid shortcut data');
+ if(data.revision&&!data.schema&&!rows.some(r=>r.performance))rows.push(...initialRows.filter(r=>r.performance));
+ return {rows,settings,revision:data.revision};
+}
+function publishData(revision,rows,settings){
+ const useDefaults=same(rows,initialRows);
+ const patch=Object.fromEntries(settingsDiff(defaultSettings,settings).map(k=>[k,settings[k]]));
+ return {schema:2,revision,settings:{tabs:settings.tabs,...patch},useDefaults,...(useDefaults?{}:{rows})};
 }
 async function refreshPublished(){
  try{
   const response=await fetch('./shortcuts.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});
   if(!response.ok)throw Error();
   const remote=parseSnapshot(await response.json());
-  if(remote.revision<=(state.githubRevision||0)||gitBox.open||box.open)return;
-  if(same(currentRows(),remote.rows)){state.githubBase=remote.rows;state.githubRevision=remote.revision;save();status()}
-  else if(same(currentRows(),baseline()))applyRows(remote.rows,remote.revision);
+  if(remote.revision<=(state.githubRevision||0)||gitBox.open||box.open||settingsBox.open)return;
+  if(matches(remote,currentRows(),currentSettings()))remember(remote);
+  else if(unchanged()&&!q.value&&!quoteBs.value&&mode==='All')applySnapshot(remote);
+  else if(matches(remote,baseline(),baseSettings()))remember(remote);
   else gitOpen.textContent='Review GitHub updates';
- }catch{gitOpen.title='Offline or unavailable. Open to check GitHub again.'}
+ }catch{gitOpen.title='Could not refresh. Open to check GitHub again.'}
 }
 async function requestGit(options={}){
  const res=await fetch(endpoint+(options.method?'':'?ref=main'),{cache:'no-store',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(20000),...options});
@@ -738,7 +814,7 @@ function changes(before,after){
  const keys=new Set(before.map(r=>JSON.stringify(r)));
  return after.filter(r=>!keys.has(JSON.stringify(r))).map(r=>[r.name,group(r),r.fixed?'Fixed environment':'Switchable',r.url,r.memo].filter(Boolean).join(' · '));
 }
-let remoteFile,draft,busy=false,attempt=0;
+let draftSettings,remoteFile,draft,busy=false,attempt=0;
 gitClose.onclick=()=>gitBox.close();
 gitBox.oncancel=e=>{if(busy)e.preventDefault()};
 gitBox.onclose=()=>{attempt++;gitSecret.value='';remoteFile=null};
@@ -752,45 +828,50 @@ gitOpen.onclick=async()=>{
   if(id!==attempt)return;
   const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content),c=>c.charCodeAt(0))));
   remoteFile={...parseSnapshot(data),sha:file.sha};
-  draft=currentRows();
-  if(same(draft,remoteFile.rows)){
-   state.githubBase=draft;state.githubRevision=remoteFile.revision;save();status();
+  draft=currentRows();draftSettings=currentSettings();
+  if(matches(remoteFile,draft,draftSettings)){
+   remember(remoteFile);
    gitResult.textContent='Up to date. No changes to publish.';return;
   }
-  const conflict=!same(remoteFile.rows,baseline());
+  const conflict=!matches(remoteFile,baseline(),baseSettings());
   const plus=changes(remoteFile.rows,draft),minus=changes(draft,remoteFile.rows);
   review.textContent=['Added or updated ('+plus.length+')',...plus,'Removed or replaced ('+minus.length+')',...minus].join('\n\n');
-  if(remoteFile.revision===0)review.textContent+='\n\nFirst publish includes the full editable list\n\n'+changes([],draft).join('\n\n');
+  const changed=settingsDiff(remoteFile.settings,draftSettings);
+  const fields=changed.map(k=>settingNames[k]+'\n'+JSON.stringify(remoteFile.settings[k])+' → '+JSON.stringify(draftSettings[k]));
+  const outgoing=publishData(remoteFile.revision+1,draft,draftSettings);
+  review.textContent=['Settings changed ('+fields.length+')',...fields,review.textContent,'Full public file after publishing',JSON.stringify(outgoing,null,2)].join('\n\n');
   gitLoad.hidden=false;
   if(conflict){
-   gitResult.textContent='GitHub has different changes. Publishing is paused. Export local shortcuts before loading GitHub, then reapply your edits.';return;
+   gitResult.textContent='GitHub has different changes. Publishing is paused. Loading GitHub replaces your local Ricoh settings and eligible shortcuts.';return;
   }
-  if(draft.some(r=>[...new URL(r.url).searchParams.keys()].some(k=>/token|password|secret|session|api[_-]?key|authorization/i.test(k)))){
+  const urls=[...draft.map(r=>r.url),...draftSettings.links.map(pair=>pair[1]),draftSettings.template];
+  if(urls.some(url=>[...new URL(url,base).searchParams.keys()].some(k=>/token|password|secret|session|api[_-]?key|authorization|signature/i.test(k)))||/github_pat_|ghp_[a-z0-9]{20}|Bearer\s+[a-z0-9._-]+/i.test(JSON.stringify(outgoing))){
    gitResult.textContent='Remove sensitive URL parameters before publishing.';return;
   }
-  gitResult.textContent='Only editable shortcuts are shared. The token is cleared after use.';
+  gitResult.textContent='Review the public file above. Other client profiles and personal preferences are excluded.';
   gitCommit.hidden=authArea.hidden=false;
  }catch(e){if(id===attempt)gitResult.textContent='Could not check GitHub. '+e.message}
 };
 gitLoad.onclick=()=>{
- if(confirm('Replace local editable shortcuts with the GitHub version? Unsaved local edits will be lost.')){
-  applyRows(remoteFile.rows,remoteFile.revision);gitBox.close();
+ if(confirm('Replace local Ricoh settings and shared shortcuts with the GitHub version? Unsaved local edits will be lost.')){
+  try{applySnapshot(remoteFile);gitBox.close()}catch(err){gitResult.textContent=err.message}
  }
 };
 gitCommit.onclick=async()=>{
  const token=gitSecret.value.trim();gitSecret.value='';
  if(!token){gitResult.textContent='Enter a fine-grained token.';return}
- if(busy||!remoteFile||!same(remoteFile.rows,baseline())||!same(draft,currentRows()))return;
+ if(busy||!remoteFile||!matches(remoteFile,baseline(),baseSettings())||!same(draft,currentRows())||!same(draftSettings,currentSettings()))return;
+ if(localStorageSafe()!==openedRegistry){gitResult.textContent='Site settings changed in another tab. Refresh and review again.';return}
  busy=gitCommit.disabled=gitLoad.disabled=gitClose.disabled=true;
  gitResult.textContent='Publishing…';
  try{
   const revision=remoteFile.revision+1;
-  const bytes=new TextEncoder().encode(JSON.stringify({revision,rows:draft},null,2)+'\n');
+  const bytes=new TextEncoder().encode(JSON.stringify(publishData(revision,draft,draftSettings),null,2)+'\n');
   if(bytes.length>950000)throw Error('Shortcut list is too large. Reduce it before publishing.');
   const content=btoa(Array.from(bytes,n=>String.fromCharCode(n)).join(''));
   const result=await requestGit({method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-   body:JSON.stringify({branch:'main',message:'Update CPQ shortcuts from dashboard',sha:remoteFile.sha,content})});
-  state.githubBase=draft;state.githubRevision=revision;save();status();
+   body:JSON.stringify({branch:'main',message:'Publish Ricoh settings and shortcuts',sha:remoteFile.sha,content})});
+  remember({rows:draft,settings:draftSettings,revision});
   gitCommit.hidden=gitLoad.hidden=authArea.hidden=true;
   gitResult.textContent='Published. GitHub Pages may take a few minutes to refresh. ';
   const link=node(gitResult,'a','View commit ↗');
