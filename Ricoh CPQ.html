@@ -46,12 +46,20 @@ body:not(.dark) .on{color:var(--ink);box-shadow:inset 0 -3px var(--accent)}
 #devPanel #speedFrame{height:630px;max-width:600px;margin:auto;background:#091420}
 #tabs{margin-bottom:14px}
 @media(max-width:540px){#toolBar button{padding:10px 7px}#devPanel #speedFrame{height:720px}}
+#editMode{display:inline-flex;align-items:center;gap:7px;padding:11px;min-height:42px}
+#editMode[aria-pressed=true]{background:var(--accent);color:var(--contrast);border-color:transparent}
+#editMode svg{width:18px;height:18px}
+summary .renameGroup{float:right;color:var(--blue);padding:3px 10px;margin:-4px 12px 0 0;font:600 13px system-ui}
+#renameBox p{font-size:14px;line-height:1.5;color:var(--muted)}
+#renameBox #renameError{color:#cb3845}
+#editMessage{font-size:14px;color:var(--muted);margin:0 0 14px}
 </style>
-<main><header><i>&lt;/&gt;</i><select id=siteChoice aria-label="CPQ site"></select><a id=homeLink class=grow target=_blank rel=noopener></a><div id=quick></div><button type=button id=gear aria-label="Site settings" title="Site settings">⚙</button><button id=theme aria-label="Switch theme">◐</button></header>
+<main><header><i>&lt;/&gt;</i><select id=siteChoice aria-label="CPQ site"></select><a id=homeLink class=grow target=_blank rel=noopener></a><div id=quick></div><button id=editMode type=button aria-pressed=false aria-label="Edit dashboard" title="Edit dashboard">
+<svg aria-hidden=true viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5 4 4M4 16 17 3a2.8 2.8 0 0 1 4 4L8 20l-5 1z"/></svg><span id=editDone hidden style="color:inherit">Done</span></button><button type=button id=gear aria-label="Site settings" title="Site settings">⚙</button><button id=theme aria-label="Switch theme">◐</button></header>
 <section><h1 id=siteHeading class=grow>CPQ shortcuts</h1><button id=toggleAll aria-controls=list>Collapse all</button><button id=gitOpen>Publish to GitHub</button><button class=primary id=add>＋ Add shortcut</button></section>
 <section style="margin:0"><input id=q class=grow type=search placeholder="Search all shortcuts and library names    /" aria-label=Search><select id=env aria-label=Environment></select><form id=quoteForm><input id=quoteBs type=text inputmode=numeric placeholder="Quote BS ID" aria-label="Quote BS ID" autocomplete=off required><button class=primary id=openQuote>Open quote ↗</button></form></section>
 <p id=quoteMessage hidden role=status></p>
-<nav id=tabs></nav>
+<p id=editMessage hidden role=status>Edit mode is on. Choose Edit beside a heading or shortcut. Click Done to hide the controls.</p><nav id=tabs></nav>
 <div id=devPanel hidden>
 <div id=toolBar role=group aria-label="Developer tools">
 <button id=perfTool>CPQ LogTime</button><button id=jsonTool>JSON Lab</button><button id=speedTool>Speed Test</button>
@@ -89,7 +97,7 @@ body:not(.dark) .on{color:var(--ink);box-shadow:inset 0 -3px var(--accent)}
 <details><summary>Tabs and shortcut groups</summary>
 <p>Arrange tabs one per line. Add a name for a custom group. Dev Tools includes CPQ LogTime, JSON Lab and Speed Test. Removing a tab hides it. Its links stay in All.</p>
 <textarea id=tabList rows=7 aria-label="Visible tabs"></textarea>
-<p>Use Edit beside any shortcut to change its name, URL, group, category, notes or fixed environment.</p></details>
+<p>Click the pencil at the top of the dashboard, then use Edit beside any shortcut to change its name, URL, group, category, notes or fixed environment.</p></details>
 <details><summary>Library links and appearance</summary>
 <label>Library URL template<input id=siteTemplate placeholder="/path/to/editor?name={name}&process={process}"></label>
 <p>Use {name} and optionally {process} for new library shortcuts.</p>
@@ -98,7 +106,14 @@ body:not(.dark) .on{color:var(--ink);box-shadow:inset 0 -3px var(--accent)}
 <p role=alert id=siteError></p>
 <div class=bar><button class=primary>Save settings</button><button type=button id=cloneSite>Clone site</button><button type=button id=newSite>＋ Add site</button><button type=button id=removeSite>Delete site</button></div>
 </form></dialog>
-<dialog id=box><form id=f><h2 id=heading></h2><label>Library variable, action ID or CPQ URL<textarea required rows=4 id=entry></textarea></label><small hidden id=actionHint>Enter a numeric action ID or an action URL. The document ID comes from CPQ variables.</small><label>Display name (optional for libraries)<input id=nickname placeholder="e.g. Quote approvals"></label><label>Group <select id=version><option>New</option><option>Old</option><option>Admin</option><option>Classic</option><option>Pricing Portal</option></select></label><br><br><label id=catLabel>Category<input required id=category></label><label style="display:block;margin-bottom:16px"><input style="min-width:0;width:auto;margin:0" type=checkbox id=keepHost> Always use the pasted environment</label><label>Notes<textarea id=rowNote rows=2></textarea></label><button class=primary>Save</button> <button type=button id=cancel>Cancel</button> <button type=button id=del>Delete</button></form></dialog>
+<dialog id=renameBox aria-labelledby=renameTitle>
+<form id=renameForm><h2 id=renameTitle>Edit accordion</h2>
+<label>Accordion name<input required id=renameInput autocomplete=off maxlength=100></label>
+<p>Only the heading changes. The tab, shortcuts and URLs stay the same.</p>
+<p role=alert id=renameError></p>
+<button class=primary>Save</button> <button type=button id=renameCancel>Cancel</button> <button type=button id=renameDefault>Use default</button>
+</form></dialog>
+<dialog id=box><form id=f><h2 id=heading></h2><label>Library variable, action ID or CPQ URL<textarea required rows=4 id=entry></textarea></label><small hidden id=actionHint>Enter a numeric action ID or an action URL. The document ID comes from CPQ variables.</small><label>Display name (optional for libraries)<input id=nickname placeholder="e.g. Quote approvals"></label><label>Group <select id=version><option>New</option><option>Old</option><option>Admin</option><option>Classic</option><option>Pricing Portal</option></select></label><br><br><div id=insideGroup hidden style="margin-bottom:16px"><small>Accordion</small> <strong id=insideName></strong> <button type=button id=insideEdit>Edit heading</button></div><label id=catLabel>Category<input required id=category></label><label style="display:block;margin-bottom:16px"><input style="min-width:0;width:auto;margin:0" type=checkbox id=keepHost> Always use the pasted environment</label><label>Notes<textarea id=rowNote rows=2></textarea></label><button class=primary>Save</button> <button type=button id=cancel>Cancel</button> <button type=button id=del>Delete</button></form></dialog>
 <dialog id=gitBox style="width:min(580px,82vw)">
 <h2>Publish Ricoh settings and shortcuts</h2>
 <p>CPQ-Quick-Navigators · main · shortcuts.json</p>
@@ -128,7 +143,7 @@ function readSites(){
  try{return JSON.parse(localStorage[settingsKey]||'null')||{sites:[ricoh],active:'ricoh'}}
  catch{return {sites:[ricoh],active:'ricoh'}}
 }
-const openedRegistry=localStorageSafe();
+let openedRegistry=localStorageSafe();
 function localStorageSafe(){try{return localStorage[settingsKey]}catch{return null}}
 const registry=readSites();
 const profile=registry.sites.find(p=>p.id===registry.active)||ricoh;
@@ -300,7 +315,50 @@ function showTools(){
   }
  }
 }
+let editingEnabled=false,editingGroup=null;
+const otherKey='New · Pricing / Other';
+const groupTitle=key=>profile.headings?.find(pair=>pair[0]===key)?.[1]||(key===otherKey?'Other':key);
+function openHeading(key){
+ if(!editingEnabled)return;
+ editingGroup=key;
+ renameInput.value=groupTitle(key);renameError.textContent='';
+ renameBox.showModal();renameInput.focus();renameInput.select?.();
+}
+const quickGroupKey=()=>group({performance:true});
+insideEdit.onclick=()=>openHeading(quickGroupKey());
+function editGroupButton(head,key){
+ if(!editingEnabled)return;
+ const b=btn(head,'Edit',event=>{
+  event.preventDefault();event.stopPropagation();
+  openHeading(key);
+ });
+ b.className='renameGroup';b.type='button';b.setAttribute('aria-label','Edit accordion '+groupTitle(key));
+}
+renameCancel.onclick=()=>renameBox.close();
+renameDefault.onclick=()=>{renameInput.value=editingGroup===otherKey?'Other':editingGroup;renameInput.focus()};
+renameForm.onsubmit=e=>{
+ e.preventDefault();if(!editingEnabled||!editingGroup)return;
+ const name=renameInput.value.trim();
+ if(!name){renameError.textContent='Enter a heading.';return}
+ const headings=(profile.headings||[]).filter(pair=>pair[0]!==editingGroup);
+ if(name!==(editingGroup===otherKey?'Other':editingGroup))headings.push([editingGroup,name]);
+ if(localStorageSafe()!==openedRegistry){renameError.textContent='Settings changed in another tab. Refresh before renaming.';return}
+ const sites=registry.sites.map(p=>p.id===profile.id?{...profile,headings}:p);
+ try{
+  const data=JSON.stringify({...registry,sites});
+  localStorage[settingsKey]=data;openedRegistry=data;
+ }catch{renameError.textContent='Unable to save the heading. Check browser storage.';return}
+ profile.headings=headings;
+ if(box.open)setFields();
+ renameBox.close();render();
+};
+editMode.onclick=()=>{editingEnabled=!editingEnabled;render()};
 function render(){
+ editMode.setAttribute('aria-pressed',String(editingEnabled));
+ editMode.title=editingEnabled?'Finish editing':'Edit dashboard';
+ editMode.setAttribute('aria-label',editMode.title);
+ editDone.hidden=editMessage.hidden=!editingEnabled;
+ manageLinks.hidden=!editingEnabled;
 status();
 const folded=q.value.trim()?searchClosed:closed;
 if(!q.value.trim())searchClosed.clear();
@@ -309,7 +367,7 @@ drawHeader();showTools();
 tabs.replaceChildren();list.replaceChildren();
 for(let m of ['All',...profile.tabs])btn(tabs,m,()=>{q.value='';closed.clear();mode=m;render()}).className=m===mode?'on':'';
 if(mode==='Dev Tools')return;
-let rows=state.rows.filter(r=>(r.name+' '+r.url+' '+tabOf(r)+' '+group(r)+' '+(r.memo||'')).toLowerCase().includes(q.value.trim().toLowerCase())&&(mode==='All'||(mode==='Recent'?r.time:mode==='Favorites'?r.star:mode==='Actions'?isAction(r):tabOf(r)===mode)));
+let rows=state.rows.filter(r=>(r.name+' '+r.url+' '+tabOf(r)+' '+group(r)+' '+groupTitle(group(r))+' '+(r.memo||'')).toLowerCase().includes(q.value.trim().toLowerCase())&&(mode==='All'||(mode==='Recent'?r.time:mode==='Favorites'?r.star:mode==='Actions'?isAction(r):tabOf(r)===mode)));
 const anyOpen=()=>Array.from(list.children).some(p=>p.open);
 const syncLabel=()=>{toggleAll.textContent=anyOpen()?'Collapse all':'Expand all'};
 toggleAll.disabled=!rows.length;
@@ -327,8 +385,9 @@ if(mode==='Recent')rows.sort((a,b)=>b.time-a.time);
 if(!rows.length)node(list,'p',mode===quickTab?'No shortcuts here yet. Use Add shortcut to create one.':mode==='Recent'?'No recently opened libraries match.':mode==='Favorites'?'No matching favorites. Use ☆ to add one.':state.rows.length?'No matching shortcuts.':'Add a shortcut or import a shortcut file for '+profile.name+'.');
 for(let c of new Set(rows.map(r=>mode==='Recent'?'Recently opened':group(r)))){
 const panel=node(list,'details','');
-const head=node(panel,'summary',c);
+const head=node(panel,'summary',mode==='Recent'?c:groupTitle(c));
 node(head,'small',rows.filter(r=>mode==='Recent'||group(r)===c).length);
+if(mode!=='Recent')editGroupButton(head,c);
 panel.open=!folded.has(c);
 panel.ontoggle=()=>{if(panel.isConnected){if(panel.open)folded.delete(c);else folded.add(c);syncLabel()}};
 panel.dataset.group=c;
@@ -338,20 +397,24 @@ if(c==='New · Pricing') sectionRows=[...sectionRows.filter(r=>!isOtherPricing(r
 for(let r of sectionRows){
 if(c==='New · Pricing'&&isOtherPricing(r)&&!otherPanel){
  otherPanel=node(panel,'details','');
- node(otherPanel,'summary','Other');
+ editGroupButton(node(otherPanel,'summary',groupTitle(otherKey)),otherKey);
  otherPanel.open=true;
 }
 let p=node(otherPanel||panel,'article','');btn(p,r.star?'★':'☆',()=>{r.star=!r.star;save();render()}).title='Toggle favorite';
 let a=node(p,'a',r.name);a.href=destination(r);a.target='_blank';a.rel='noopener noreferrer';node(a,'span','↗');a.onclick=()=>{r.time=Date.now();save();if(mode==='Recent')setTimeout(render,100)};
-node(p,'small',r.fixed?r.host:env.value);btn(p,'Edit',()=>edit(r));if(r.memo)node(p,'small',r.memo).className='memo'}}}
+node(p,'small',r.fixed?r.host:env.value);if(editingEnabled)btn(p,'Edit',()=>edit(r)).setAttribute('aria-label','Edit shortcut '+r.name);if(r.memo)node(p,'small',r.memo).className='memo'}}}
 function setFields(){
  actionHint.hidden=version.value!=='Actions';
  if(version.value==='Actions')entry.placeholder='Action ID or full action URL';
  else entry.placeholder='Paste one CPQ URL or enter library names, one per line';
- catLabel.hidden=category.disabled=['Admin','Classic','Pricing Portal'].includes(version.value);
+ insideGroup.hidden=version.value!==quickTab;
+ insideName.textContent=groupTitle(quickGroupKey());
+ insideEdit.hidden=!editingEnabled;
+ catLabel.hidden=category.disabled=version.value===quickTab||['Admin','Classic','Pricing Portal'].includes(version.value);
 }
 version.onchange=()=>{setFields();if(version.value==='Quotes')keepHost.checked=true};
 function edit(r){
+ if(r&&!editingEnabled)return;
  editing=r;
  version.replaceChildren();
  const groups=[...new Set([...profile.tabs,...standardTabs.map(t=>t==='Performance'?quickTab:t),...state.rows.map(tabOf)])].filter(t=>!['Favorites','Recent','All','Dev Tools'].includes(t));
@@ -362,7 +425,7 @@ function edit(r){
  entry.value=r?destination(r):'';
  entry.placeholder='Paste one CPQ URL or enter library names, one per line';
  nickname.value=r?.name||'';
- category.value=r?.c||(mode==='Actions'?'Commerce':'Pricing');
+ category.value=r?.c||(mode==='Actions'?'Commerce':version.value===quickTab?quickGroupKey():'Pricing');
  keepHost.checked=r?!!r.fixed:version.value==='Quotes';
  setFields();del.hidden=!r;box.showModal()
 }
@@ -404,7 +467,7 @@ f.onsubmit=e=>{e.preventDefault();try{
 const lines=entry.value.trim().split(/\n+/).map(s=>s.trim()).filter(Boolean);
 if(!lines.length||lines.length>1&&(editing||nickname.value.trim()))throw Error('Use one link per display name, or leave the name blank for multiple libraries.');
 if(keepHost.checked&&lines.some(s=>!/^[a-z]+:\/\//i.test(s)))throw Error('Paste a full URL to keep its environment.');
-const batch=lines.map(s=>makeRow(s,nickname.value,version.value,category.value.trim(),keepHost.checked));
+const batch=lines.map(s=>makeRow(s,nickname.value,version.value,category.value.trim()||(version.value===quickTab?quickGroupKey():''),keepHost.checked));
 const seen=new Set(state.rows.filter(r=>r!==editing).map(destination));
 for(const r of batch){
  if(seen.has(destination(r)))throw Error('This shortcut already exists.');
@@ -414,7 +477,7 @@ for(const row of batch)row.memo=rowNote.value.trim();
 if(editing){if(!editable(editing))batch[0].localOnly=true;Object.assign(editing,batch[0]);}else state.rows.push(...batch);
 save();box.close();q.value='';mode=batch[0].performance&&profile.tabs.includes(quickTab)?quickTab:'All';render()}catch(err){alert(err.message)}};
 theme.onclick=()=>{state.dark=!state.dark;save();render()};q.oninput=()=>{if(q.value.trim())mode="All";searchClosed.clear();render()};env.onchange=()=>{state.environment=env.value;save();render()};
-document.onkeydown=e=>{if(box.open||gitBox.open||settingsBox.open)return;if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Enter'&&document.activeElement===q)list.querySelector('details[open] a')?.click()};
+document.onkeydown=e=>{if(box.open||gitBox.open||settingsBox.open||renameBox.open)return;if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Enter'&&document.activeElement===q)list.querySelector('details[open] a')?.click()};
 function initialize(state,save){
 if(!state.v2){
  for(const r of defaults.slice(3,8))if(!state.rows.some(x=>x.url===r.url))state.rows.push(r);
@@ -640,8 +703,8 @@ function openSettings(create,clone=false){
  }
 
  creating=create;
- manageLinks.hidden=create;chooseRow.replaceChildren();
- state.rows.forEach((r,i)=>chooseRow.add(new Option(group(r)+' / '+r.name,String(i))));
+ manageLinks.hidden=create||!editingEnabled;chooseRow.replaceChildren();
+ state.rows.forEach((r,i)=>chooseRow.add(new Option(groupTitle(group(r))+' / '+r.name,String(i))));
  changeRow.disabled=!state.rows.length;chooseRow.value='0';
  const p=clone?{...profile,name:profile.name+' copy',envs:[[profile.envs[0][0],'']]}:create?blankSite():profile;
  procId.value=p.processId||'';docId.value=p.documentId||'';saveId.value=p.saveActionId||'';
@@ -663,7 +726,7 @@ gear.onclick=()=>openSettings(false);
 box.onclose=()=>{
  if(!settingsBox.open)return;
  chooseRow.replaceChildren();
- state.rows.forEach((r,i)=>chooseRow.add(new Option(group(r)+' / '+r.name,String(i))));
+ state.rows.forEach((r,i)=>chooseRow.add(new Option(groupTitle(group(r))+' / '+r.name,String(i))));
  changeRow.disabled=!state.rows.length;
 };
 cloneSite.onclick=()=>openSettings(true,true);
@@ -693,6 +756,7 @@ siteForm.onsubmit=e=>{
   const p={id,name,title,envs,links,tabs,template,process:siteProcess.value.trim(),accent:accent.value,dense:dense.checked};
   p.processId=procId.value.trim();p.documentId=docId.value.trim();p.saveActionId=saveId.value.trim();
   p.actionsReady=true;
+  p.headings=creating&&!cloning?[]:profile.headings||[];
   if(!creating||cloning){
    for(const field of ['process','processId','documentId','saveActionId']){
     if(profile[field]&&!p[field])throw Error('Complete the existing CPQ variables before saving.');
@@ -773,9 +837,9 @@ const defaultSettings={
  tabs:['New','Old','Quotes','Actions','Quick Link','Admin','Classic','Pricing Portal','Favorites','Recent','Dev Tools'],
  quickTab:'Quick Link',envs:ricoh.envs.map(([k,v])=>[k,address(v)]),links:ricoh.links,
  process:'oraclecpqo',processId:'36244034',documentId:'36244074',saveActionId:'36327757',
- template:templatePath,accent:'#304dc1',dense:false
+ template:templatePath,accent:'#304dc1',dense:false,headings:[]
 };
-const settingNames={name:'Client name',title:'Dashboard title',tabs:'Tab names and order',quickTab:'Quick Link group',envs:'Environments',links:'Header links',process:'Commerce process',processId:'Process ID',documentId:'Document ID',saveActionId:'Save Action ID',template:'Library template',accent:'Accent color',dense:'Compact mode'};
+const settingNames={name:'Client name',title:'Dashboard title',tabs:'Tab names and order',quickTab:'Quick Link group',envs:'Environments',links:'Header links',process:'Commerce process',processId:'Process ID',documentId:'Document ID',saveActionId:'Save Action ID',template:'Library template',accent:'Accent color',dense:'Compact mode',headings:'Accordion names'};
 function cleanSettings(input){
  const p={...defaultSettings,...input};
  const text=v=>{if(typeof v!=='string'||!v.trim())throw Error('Invalid site setting.');return v.trim()};
@@ -783,7 +847,7 @@ function cleanSettings(input){
  const result={name:text(p.name),title:text(p.title),tabs:p.tabs.map(text),quickTab:text(p.quickTab),
   envs:pairs(p.envs,address),links:pairs(p.links,relativePath),process:text(p.process),
   processId:text(p.processId),documentId:text(p.documentId),saveActionId:text(p.saveActionId),
-  template:relativePath(text(p.template)),accent:text(p.accent),dense:!!p.dense};
+  template:relativePath(text(p.template)),accent:text(p.accent),dense:!!p.dense,headings:pairs(p.headings,text)};
  result.quickTab=resolveQuickTab(result);
  if(quickAlias(result.quickTab))result.tabs=toolTabs(result.tabs.map(t=>quickAlias(t)?result.quickTab:t));
  const unique=values=>new Set(values.map(v=>v.toLowerCase())).size===values.length;
@@ -796,7 +860,7 @@ function settingsDiff(before,after){
  return Object.keys(defaultSettings).filter(k=>!same(before[k],after[k]));
 }
 const currentSettings=()=>cleanSettings(profile);
-const baseSettings=()=>state.githubSettings||defaultSettings;
+const baseSettings=()=>state.githubSettings?{...defaultSettings,...state.githubSettings}:defaultSettings;
 if(state.githubBase&&!state.githubSettings&&!state.githubBase.some(r=>r.performance))state.githubBase.push(...sharedRows(defaultQuickLinks));
 const baseline=()=>state.githubBase||initialRows;
 const currentRows=()=>sharedRows(state.rows);
@@ -857,7 +921,7 @@ async function refreshPublished(){
   const response=await fetch('./shortcuts.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});
   if(!response.ok)throw Error();
   const remote=parseSnapshot(await response.json());
-  if(remote.revision<=(state.githubRevision||0)||gitBox.open||box.open||settingsBox.open)return;
+  if(remote.revision<=(state.githubRevision||0)||gitBox.open||box.open||settingsBox.open||editingEnabled)return;
   if(matches(remote,currentRows(),currentSettings()))remember(remote);
   else if(unchanged()&&!q.value&&!quoteBs.value&&mode==='All')applySnapshot(remote);
   else if(matches(remote,baseline(),baseSettings()))remember(remote);
