@@ -5,10 +5,24 @@ body.dark{--bg:#101624;--ink:#eef3ff;--card:#1d273b;--line:#374560;--muted:#afbe
 main{max-width:940px;margin:auto;padding:3vw 5vw}header,nav,article,section{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid var(--line);padding-bottom:18px}b{letter-spacing:1px}i{font:bold 16px monospace;background:#314fc1;color:white;padding:10px;border-radius:10px}small{color:var(--muted)}.grow,a{flex:1}button,input,select,textarea,dialog,article{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px}button,select{cursor:pointer}button:hover,article:hover{border-color:var(--blue)}.primary{background:#304dc1;color:white;border:0;padding:13px 18px}h1{font-size:clamp(26px,4vw,38px);letter-spacing:-1.3px;margin:0}section{margin:44px 0 22px}input{min-width:120px;padding:15px}nav{margin:17px 0 30px}nav button,article button{border-color:transparent;background:transparent;color:var(--muted)}.on{color:var(--blue);font-weight:650;background:var(--card)}article{margin:8px 0;padding:10px}a{display:flex;align-items:center;gap:15px;text-decoration:none;color:var(--ink);font:600 16px monospace;overflow-wrap:anywhere;padding:10px;min-width:125px}a:hover,span{color:var(--blue)}h3{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1.4px;margin-top:26px}dialog{width:min(410px,80vw);padding:24px}dialog::backdrop{background:#101a3455}textarea,form input{width:100%;box-sizing:border-box;margin:8px 0 16px}footer{margin-top:32px;color:var(--muted);font-size:13px}
 .memo{flex-basis:100%;padding:0 12px 6px 48px;overflow-wrap:anywhere}article{padding:5px}a{font-size:14px}nav{gap:4px}details{margin:12px 0}summary{cursor:pointer;padding:13px 15px;border-radius:9px;background:var(--card);border:1px solid var(--line);font-weight:650;color:var(--ink)}summary::marker{color:var(--blue)}summary:hover{border-color:var(--blue)}summary small{float:right;color:var(--blue)}nav button.bulk{font-size:13px;color:var(--blue)}nav .bulk:first-of-type{margin-left:auto}nav{margin-bottom:16px}#quotesLink,#pin,#redwoodAdmin{flex:none;min-width:0;font:600 14px system-ui;border-radius:9px}#pin[hidden]{display:none}</style>
 <main><header><i>&lt;/&gt;</i><b class=grow>RICOH CPQ</b><a id=homeLink target=_blank rel=noopener style="flex:none;font:14px system-ui;color:var(--blue)"></a><a id=quotesLink class=primary target=_blank rel=noopener>Classic Quotes ↗</a><a id=pin class=primary target=_blank rel=noopener>Save Action ↗</a><a id=redwoodAdmin class=primary target=_blank rel=noopener>Redwood Admin ↗</a><button id=theme aria-label="Switch theme">◐</button></header>
-<section><h1 class=grow>CPQ shortcuts</h1><button id=toggleAll aria-controls=list>Collapse all</button><button class=primary id=add>＋ Add shortcut</button></section>
+<section><h1 class=grow>CPQ shortcuts</h1><button id=toggleAll aria-controls=list>Collapse all</button><button id=gitOpen>Publish to GitHub</button><button class=primary id=add>＋ Add shortcut</button></section>
 <section style="margin:0"><input id=q class=grow type=search placeholder="Search all shortcuts and library names    /" aria-label=Search><select id=env aria-label=Environment></select></section>
-<nav id=tabs></nav><div id=list></div><section style="margin:24px 0"><button id=backup>Export shortcuts</button><button id=restore>Import shortcuts</button><input type=file id=picker accept=".json" hidden><small>Changes are saved in this browser. Import adds missing links.</small></section><footer id=note>Press / to search and Enter to open the first match in a new tab.</footer></main>
+<nav id=tabs></nav><div id=list></div><section style="margin:24px 0"><button id=backup>Export shortcuts</button><button id=restore>Import shortcuts</button><input type=file id=picker accept=".json" hidden><small>Save keeps edits local. Publish shares shortcuts publicly.</small></section><footer id=note>Press / to search and Enter to open the first match in a new tab.</footer></main>
 <dialog id=box><form id=f><h2 id=heading></h2><label>Library variable or CPQ URL<textarea required rows=4 id=entry></textarea></label><label>Display name (optional for libraries)<input id=nickname placeholder="e.g. Quote approvals"></label><label>Group <select id=version><option>New</option><option>Old</option><option>Admin</option><option>Classic</option><option>Pricing Portal</option></select></label><br><br><label id=catLabel>Category<input required id=category></label><label style="display:block;margin-bottom:16px"><input style="min-width:0;width:auto;margin:0" type=checkbox id=keepHost> Always use the pasted environment</label><button class=primary>Save</button> <button type=button id=cancel>Cancel</button> <button type=button id=del>Delete</button></form></dialog>
+<dialog id=gitBox style="width:min(580px,82vw)">
+<h2>Publish shortcuts to GitHub</h2>
+<p>CPQ-Quick-Navigators · main · shortcuts.json</p>
+<p><strong>Public repository.</strong> Check names, URLs and notes for confidential data. Anyone can read published changes and their history.</p>
+<div id=review style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:30vh;overflow:auto;font-size:14px"></div>
+<div id=authArea>
+<p><a href="https://github.com/settings/personal-access-tokens/new" target=_blank rel="noopener noreferrer" style="color:var(--blue)">Create a fine-grained token ↗</a> for this repository only with Contents set to Read and write.</p>
+<label>GitHub token for this publish<input id=gitSecret type=password autocomplete=off spellcheck=false></label>
+</div>
+<p id=gitResult role=status></p>
+<button id=gitCommit class=primary>Publish to main</button>
+<button id=gitLoad>Load GitHub version</button>
+<button id=gitClose>Close</button>
+</dialog>
 <script>
 const base='https://ricohcpqdev2.bigmachines.com/cpq/redwood/vp/cx-cpq/application/container/bml/bml-edit?document=transaction&mode=edit&name=getQuoteData_c&process=oraclecpqo&type=commerce';
 function item(s,c,label=""){
@@ -80,6 +94,7 @@ const otherPricingNames=new Set([
 ]);
 const isOtherPricing=r=>group(r)==='New · Pricing'&&otherPricingNames.has(new URL(r.url).searchParams.get('name'));
 function render(){
+status();
 const folded=q.value.trim()?searchClosed:closed;
 if(!q.value.trim())searchClosed.clear();
 document.body.classList.toggle('dark',!!state.dark);
@@ -124,7 +139,7 @@ if(c==='New · Pricing'&&isOtherPricing(r)&&!otherPanel){
 }
 let p=node(otherPanel||panel,'article','');btn(p,r.star?'★':'☆',()=>{r.star=!r.star;save();render()}).title='Toggle favorite';
 let a=node(p,'a',r.name);a.href=destination(r);a.target='_blank';a.rel='noopener noreferrer';node(a,'span','↗');a.onclick=()=>{r.time=Date.now();save();if(mode==='Recent')setTimeout(render,100)};
-node(p,'small',r.fixed?r.host:env.value);if(!r.performance&&!r.quote&&(r.manual||(!r.admin&&!r.classic&&!r.portal)))btn(p,'Edit',()=>edit(r));if(r.memo)node(p,'small',r.memo).className='memo'}}}
+node(p,'small',r.fixed?r.host:env.value);if(editable(r))btn(p,'Edit',()=>edit(r));if(r.memo)node(p,'small',r.memo).className='memo'}}}
 function setFields(){
  catLabel.hidden=category.disabled=['Admin','Classic','Pricing Portal'].includes(version.value);
 }
@@ -178,7 +193,8 @@ for(const r of batch){
 if(editing)Object.assign(editing,batch[0]);else state.rows.push(...batch);
 save();box.close();q.value='';mode='All';render()}catch(err){alert(err.message)}};
 theme.onclick=()=>{state.dark=!state.dark;save();render()};q.oninput=()=>{if(q.value.trim())mode="All";searchClosed.clear();render()};env.onchange=()=>{state.environment=env.value;save();render()};
-document.onkeydown=e=>{if(box.open)return;if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Enter'&&document.activeElement===q)list.querySelector('details[open] a')?.click()};
+document.onkeydown=e=>{if(box.open||gitBox.open)return;if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Enter'&&document.activeElement===q)list.querySelector('details[open] a')?.click()};
+function initialize(state,save){
 if(!state.v2){
  for(const r of defaults.slice(3,8))if(!state.rows.some(x=>x.url===r.url))state.rows.push(r);
  state.v2=true;save()
@@ -239,6 +255,9 @@ if(!state.globalSearchV1){
  else state.rows.push(link);
  state.globalSearchV1=true;save()
 }
+return state.rows;
+}
+initialize(state,save);
 const classicLinks=[
 ['Save Action','commerce/actions/edit_action.jsp?id=36327757&doc_id=36244074'],
 ['Documents','commerce/documents/list_documents.jsp?process_id=36244034'],
@@ -293,5 +312,121 @@ document.getElementById('quotesLink').onclick=()=>{state.rows.find(r=>r.url===qu
 const pinned=state.rows.find(r=>r.url===classicLinks[0].url);
 
 pin.onclick=()=>{pinned.time=Date.now();save();if(mode==='Recent')setTimeout(render,100)};
-render()
+const editable=r=>!r.performance&&!r.quote&&(r.manual||(!r.admin&&!r.classic&&!r.portal));
+function sharedRows(rows){
+ return rows.filter(editable).map(r=>{
+  const clean=item(r.url,r.c||'Pricing',r.name);
+  for(const k of ['manual','old','admin','classic','portal','fixed'])if(r[k])clean[k]=true;
+  if(r.memo)clean.memo=String(r.memo);
+  return clean;
+ });
+}
+const initialRows=sharedRows(initialize({rows:structuredClone(defaults)},()=>{}));
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const baseline=()=>state.githubBase||initialRows;
+const currentRows=()=>sharedRows(state.rows);
+function status(){
+ gitOpen.textContent=same(currentRows(),baseline())?'Publish to GitHub':'Publish to GitHub •';
+}
+function applyRows(rows,revision){
+ const personal=new Map(state.rows.map(r=>[r.url,r]));
+ const builtins=state.rows.filter(r=>!editable(r));
+ state.rows=rows.map(r=>{
+  const prev=personal.get(r.url);
+  return {...r,star:!!prev?.star,time:prev?.time||0};
+ }).concat(builtins);
+ state.githubBase=rows;
+ state.githubRevision=revision;
+ save();render();
+}
+const endpoint='https://api.github.com/repos/nishanthcpq-cpq/CPQ-Quick-Navigators/contents/shortcuts.json';
+function parseSnapshot(data){
+ if(!Number.isSafeInteger(data.revision)||data.revision<0||!Array.isArray(data.rows))throw Error('Invalid GitHub data');
+ const rows=data.revision===0?initialRows:sharedRows(data.rows);
+ if(data.revision&&rows.length!==data.rows.length)throw Error('Invalid shortcut data');
+ return {rows,revision:data.revision};
+}
+async function refreshPublished(){
+ try{
+  const response=await fetch('./shortcuts.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+  if(!response.ok)throw Error();
+  const remote=parseSnapshot(await response.json());
+  if(remote.revision<=(state.githubRevision||0)||gitBox.open||box.open)return;
+  if(same(currentRows(),remote.rows)){state.githubBase=remote.rows;state.githubRevision=remote.revision;save();status()}
+  else if(same(currentRows(),baseline()))applyRows(remote.rows,remote.revision);
+  else gitOpen.textContent='Review GitHub updates';
+ }catch{gitOpen.title='Offline or unavailable. Open to check GitHub again.'}
+}
+async function requestGit(options={}){
+ const res=await fetch(endpoint+(options.method?'':'?ref=main'),{cache:'no-store',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(20000),...options});
+ if(!res.ok)throw Error(({401:'Token rejected. Check its expiry.',403:'Check Contents write access, branch rules or API rate limits.',409:'GitHub changed. Close and review again.',422:'GitHub rejected this update. Check branch rules.'})[res.status]||'GitHub returned '+res.status);
+ return res.json();
+}
+function changes(before,after){
+ const keys=new Set(before.map(r=>JSON.stringify(r)));
+ return after.filter(r=>!keys.has(JSON.stringify(r))).map(r=>[r.name,group(r),r.fixed?'Fixed environment':'Switchable',r.url,r.memo].filter(Boolean).join(' · '));
+}
+let remoteFile,draft,busy=false,attempt=0;
+gitClose.onclick=()=>gitBox.close();
+gitBox.oncancel=e=>{if(busy)e.preventDefault()};
+gitBox.onclose=()=>{attempt++;gitSecret.value='';remoteFile=null};
+gitOpen.onclick=async()=>{
+ const id=++attempt;
+ gitBox.showModal();gitCommit.hidden=gitLoad.hidden=authArea.hidden=true;
+ gitResult.textContent='Checking GitHub…';review.textContent='';
+ try{
+  const file=await requestGit();
+  if(id!==attempt)return;
+  const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content),c=>c.charCodeAt(0))));
+  remoteFile={...parseSnapshot(data),sha:file.sha};
+  draft=currentRows();
+  if(same(draft,remoteFile.rows)){
+   state.githubBase=draft;state.githubRevision=remoteFile.revision;save();status();
+   gitResult.textContent='Up to date. No changes to publish.';return;
+  }
+  const conflict=!same(remoteFile.rows,baseline());
+  const plus=changes(remoteFile.rows,draft),minus=changes(draft,remoteFile.rows);
+  review.textContent=['Added or updated ('+plus.length+')',...plus,'Removed or replaced ('+minus.length+')',...minus].join('\n\n');
+  if(remoteFile.revision===0)review.textContent+='\n\nFirst publish includes the full editable list\n\n'+changes([],draft).join('\n\n');
+  gitLoad.hidden=false;
+  if(conflict){
+   gitResult.textContent='GitHub has different changes. Publishing is paused. Export local shortcuts before loading GitHub, then reapply your edits.';return;
+  }
+  if(draft.some(r=>[...new URL(r.url).searchParams.keys()].some(k=>/token|password|secret|session|api[_-]?key|authorization/i.test(k)))){
+   gitResult.textContent='Remove sensitive URL parameters before publishing.';return;
+  }
+  gitResult.textContent='Only editable shortcuts are shared. The token is cleared after use.';
+  gitCommit.hidden=authArea.hidden=false;
+ }catch(e){if(id===attempt)gitResult.textContent='Could not check GitHub. '+e.message}
+};
+gitLoad.onclick=()=>{
+ if(confirm('Replace local editable shortcuts with the GitHub version? Unsaved local edits will be lost.')){
+  applyRows(remoteFile.rows,remoteFile.revision);gitBox.close();
+ }
+};
+gitCommit.onclick=async()=>{
+ const token=gitSecret.value.trim();gitSecret.value='';
+ if(!token){gitResult.textContent='Enter a fine-grained token.';return}
+ if(busy||!remoteFile||!same(remoteFile.rows,baseline())||!same(draft,currentRows()))return;
+ busy=gitCommit.disabled=gitLoad.disabled=gitClose.disabled=true;
+ gitResult.textContent='Publishing…';
+ try{
+  const revision=remoteFile.revision+1;
+  const bytes=new TextEncoder().encode(JSON.stringify({revision,rows:draft},null,2)+'\n');
+  if(bytes.length>950000)throw Error('Shortcut list is too large. Reduce it before publishing.');
+  const content=btoa(Array.from(bytes,n=>String.fromCharCode(n)).join(''));
+  const result=await requestGit({method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+   body:JSON.stringify({branch:'main',message:'Update CPQ shortcuts from dashboard',sha:remoteFile.sha,content})});
+  state.githubBase=draft;state.githubRevision=revision;save();status();
+  gitCommit.hidden=gitLoad.hidden=authArea.hidden=true;
+  gitResult.textContent='Published. GitHub Pages may take a few minutes to refresh. ';
+  const link=node(gitResult,'a','View commit ↗');
+  link.href='https://github.com/nishanthcpq-cpq/CPQ-Quick-Navigators/commit/'+result.commit.sha;
+  link.target='_blank';link.rel='noopener noreferrer';
+ }catch(e){gitResult.textContent='Publish could not be confirmed. '+e.message+' Close and check GitHub again.'}
+ finally{busy=gitCommit.disabled=gitLoad.disabled=gitClose.disabled=false}
+};
+render();
+refreshPublished();
 </script></html>
+
