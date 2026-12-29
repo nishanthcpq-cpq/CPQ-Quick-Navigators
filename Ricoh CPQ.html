@@ -495,14 +495,22 @@ panel.ontoggle=()=>{if(panel.isConnected){if(panel.open)folded.delete(c);else fo
 panel.dataset.group=c;
 let sectionRows=rows.filter(r=>mode==='Recent'||group(r)===c);
 let otherPanel;
-if(c==='New · Pricing') sectionRows=[...sectionRows.filter(r=>!isOtherPricing(r)),...sectionRows.filter(isOtherPricing)];
+if(c==='New · Pricing'){
+ const pricingOrder=row=>{
+  const name=new URL(row.url).searchParams.get('name');
+  if(isRicoh&&name==='calculateQuoteMain_c')return 0;
+  if(isRicoh&&name==='runPricing_c')return 3;
+  return isOtherPricing(row)?2:1;
+ };
+ sectionRows.sort((a,b)=>pricingOrder(a)-pricingOrder(b));
+}
 for(let r of sectionRows){
 if(c==='New · Pricing'&&isOtherPricing(r)&&!otherPanel){
  otherPanel=node(panel,'details','');
  editGroupButton(node(otherPanel,'summary',groupTitle(otherKey)),otherKey);
  otherPanel.open=true;
 }
-let p=node(otherPanel||panel,'article','');const starButton=btn(p,r.star?'★':'☆',()=>{r.star=!r.star;save();render()});starButton.title='Toggle favorite';starButton.setAttribute('aria-label','Favorite '+r.name);starButton.setAttribute('aria-pressed',String(!!r.star));
+let p=node(isOtherPricing(r)&&otherPanel?otherPanel:panel,'article','');const starButton=btn(p,r.star?'★':'☆',()=>{r.star=!r.star;save();render()});starButton.title='Toggle favorite';starButton.setAttribute('aria-label','Favorite '+r.name);starButton.setAttribute('aria-pressed',String(!!r.star));
 let a=node(p,'a',r.name);a.href=destination(r);a.target='_blank';a.rel='noopener noreferrer';node(a,'span','↗');a.onclick=()=>{r.time=Date.now();save();if(mode==='Recent')setTimeout(render,100)};
 node(p,'small',r.fixed?r.host:env.value);if(editingEnabled)btn(p,'Edit',()=>edit(r)).setAttribute('aria-label','Edit shortcut '+r.name);if(r.memo)node(p,'small',r.memo).className='memo'}}}
 function setFields(){
@@ -581,6 +589,12 @@ save();box.close();q.value='';mode=batch[0].performance&&profile.tabs.includes(q
 theme.onclick=()=>{state.dark=!state.dark;save();render()};q.oninput=()=>{if(q.value.trim())mode="All";searchClosed.clear();render()};env.onchange=()=>{state.environment=env.value;save();render()};
 document.onkeydown=e=>{if(box.open||gitBox.open||settingsBox.open||renameBox.open)return;if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Enter'&&document.activeElement===q)list.querySelector('details[open] a')?.click()};
 function initialize(state,save){
+if(!state.quoteMainV1){
+ const mainLink=item('calculateQuoteMain_c','Pricing');
+ if(!state.rows.some(row=>row.url===mainLink.url))state.rows.push(mainLink);
+ state.quoteMainV1=true;
+ save();
+}
 if(!state.v2){
  for(const r of defaults.slice(3,8))if(!state.rows.some(x=>x.url===r.url))state.rows.push(r);
  state.v2=true;save()
