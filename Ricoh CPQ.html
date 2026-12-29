@@ -145,12 +145,35 @@ dialog::backdrop{background:#0c18365c;backdrop-filter:blur(3px)}
  #editorRow{flex-wrap:wrap}
  #siteForm .bar:last-child{position:static}
 }
+#ruleBox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+#ruleBox form{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+#ruleBox input{flex:1 1 260px;min-width:0}
+#ruleBox small{color:var(--muted);display:block;margin-top:8px;overflow-wrap:anywhere}
+#ruleBox summary{padding:10px 0 0;font-size:13px;color:var(--blue)}
+#ruleBox details{padding:0;margin:0;border:none;box-shadow:none;background:none}
 </style>
 <main><header><i>&lt;/&gt;</i><select id=siteChoice aria-label="CPQ site"></select><a id=homeLink class=grow target=_blank rel=noopener></a><div id=quick></div><button type=button id=gear aria-label="Site settings" title="Site settings"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3 10 1.8h4L14.8 4l2.2 1.2 2.3-.4 2 3.5-1.6 1.9v3.6l1.6 1.9-2 3.5-2.3-.4-2.2 1.2-.8 2.2h-4L9.2 20 7 18.8l-2.3.4-2-3.5 1.6-1.9v-3.6L2.7 8.3l2-3.5 2.3.4L9.2 4Z"/><circle cx="12" cy="12" r="3.4"/></svg></button><button id=theme aria-label="Switch theme"><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></svg><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></header>
 <section><h1 id=siteHeading class=grow>CPQ shortcuts</h1><button id=toggleAll aria-controls=list>Collapse all</button><button id=gitOpen>Publish to GitHub</button><button class=primary id=add>＋ Add shortcut</button></section>
 <section style="margin:0"><div class=searchWrap><svg class="icon " aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5 5"/></svg><input id=q class=grow type=search placeholder="Search shortcuts and libraries" aria-label=Search></div><select id=env aria-label=Environment></select><form id=quoteForm><input id=quoteBs type=text inputmode=numeric placeholder="Quote BS ID" aria-label="Quote BS ID" autocomplete=off required><button class=primary id=openQuote>Open quote ↗</button></form></section>
 <p id=quoteMessage hidden role=status></p>
 <div id=editMessage hidden><div role=status>Editing dashboard · Choose Edit beside a heading or shortcut.</div><button type=button id=finishEditing class=primary>Done</button></div><nav id=tabs></nav>
+<div id="ruleBox" hidden>
+<strong>Quick Rule Opener</strong>
+<form id="ruleLaunch" autocomplete="off">
+<input type="search" id="ruleKey" list="ruleNames" placeholder="Rule variable name or rule ID" aria-label="Rule variable name or rule ID" required>
+<datalist id="ruleNames"></datalist>
+<button class="primary">Open rule ↗</button>
+</form>
+<small id="ruleInfo" role="status"></small>
+<details id="ruleSetup"><summary>Add or update a rule</summary>
+<form id="ruleRegister" autocomplete="off">
+<input id="ruleVar" placeholder="Variable name" aria-label="Rule variable name to save" required>
+<input id="ruleLink" type="url" placeholder="Paste the CPQ rule URL" aria-label="CPQ rule URL" required>
+<button>Save and open ↗</button>
+</form>
+<small>Only the name and IDs stay in this browser. If CPQ requests a checksum, paste a fresh link here to open it once.</small>
+</details>
+</div>
 <div id=devPanel hidden>
 <div id=toolBar role=group aria-label="Developer tools">
 <button id=perfTool>CPQ LogTime</button><button id=jsonTool>JSON Lab</button><button id=speedTool>Speed Test</button>
@@ -454,6 +477,66 @@ editMode.onclick=()=>{
  if(editingEnabled)finishEditing.focus();
 };
 finishEditing.onclick=()=>{editingEnabled=false;render();gear.focus()};
+// Keep rule mappings separate from dashboard exports and GitHub sync.
+function bindRuleOpener(){
+ const el=id=>document.getElementById(id);
+ const key=el('ruleKey'),info=el('ruleInfo'),setup=el('ruleSetup'),name=el('ruleVar'),link=el('ruleLink');
+ const positive=v=>/^[1-9]\d*$/.test(v);
+ const valid=v=>/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(v);
+ let host,entries,storageKey;
+ const path=()=>'/uix/r/'+host.split('.')[0]+'/admin/createrule';
+ const launch=url=>window.open(url,'_blank','noopener,noreferrer');
+ function refresh(){
+  el('ruleNames').replaceChildren();
+  for(const item of entries.values())node(el('ruleNames'),'option','').value=item.name;
+  info.textContent=entries.size?env.value+' · '+entries.size+' saved · Choose a variable name or enter a transaction rule ID.':'Add a rule URL to register a variable name for '+env.value+'.';
+ }
+ el('ruleLaunch').onsubmit=e=>{
+  e.preventDefault();
+  const value=key.value.trim();
+  let item=entries.get(value.toLowerCase())||Array.from(entries.values()).find(r=>r.id===value);
+  if(!item&&positive(value)&&isRicoh&&host==='ricohcpqdev2.bigmachines.com')item={id:value,doc:'36244074',type:'0'};
+  if(!item){
+   setup.open=true;name.value=valid(value)?value:'';info.textContent='No match for '+env.value+'. Add the variable name and its rule URL below.';
+   (name.value?link:name).focus();return;
+  }
+  const u=new URL(path(),activeHome());
+  u.search=new URLSearchParams({p66_id:item.id,p66_doc_id_1:item.doc,p66_mode:'N',p66_documenttype:item.type});
+  info.textContent='Rule '+item.id+' · '+env.value+' · If CPQ rejects this link, use Add or update a rule with a fresh URL.';
+  launch(u.href);
+ };
+ el('ruleRegister').onsubmit=e=>{
+  e.preventDefault();
+  const v=name.value.trim();
+  if(!valid(v)){info.textContent='Enter a valid rule variable name.';return}
+  let u;
+  try{u=new URL(link.value.trim())}catch{info.textContent='Enter a complete CPQ URL.';return}
+  const p=u.searchParams;
+  const item={name:v,id:p.get('p66_id'),doc:p.get('p66_doc_id_1'),type:p.get('p66_documenttype')};
+  if(u.origin!==new URL(activeHome()).origin||u.username||u.password||u.pathname!==path()||!positive(item.id)||!positive(item.doc)||!/^\d+$/.test(item.type)||p.get('p66_mode')!=='N'){
+   info.textContent='Use a rule editor URL from '+host+' with a rule and document ID.';return;
+  }
+  const next=new Map(entries).set(v.toLowerCase(),item);
+  try{localStorage.setItem(storageKey,JSON.stringify([...next.values()]))}catch{info.textContent='Browser storage is unavailable.';return}
+  entries=next;key.value=v;link.value='';name.value='';setup.open=false;refresh();launch(u.href);
+ };
+ return visible=>{
+  el('ruleBox').hidden=!visible;
+  if(!visible)link.value='';
+  if(host===activeHost())return;
+  host=activeHost();storageKey='cpq.rules.v1:'+profile.id+':'+host;
+  key.value=name.value=link.value='';setup.open=false;entries=new Map();
+  if(isRicoh&&host==='ricohcpqdev2.bigmachines.com'){
+   const v='atLeastOneAddressOrContactSelectionIsMandatory_c';
+   entries.set(v.toLowerCase(),{name:v,id:'217750717',doc:'36244074',type:'0'});
+  }
+  try{for(const r of JSON.parse(localStorage.getItem(storageKey)||'[]')){
+   if(valid(r.name)&&positive(r.id)&&positive(r.doc)&&/^\d+$/.test(r.type))entries.set(r.name.toLowerCase(),r);
+  }}catch{}
+  refresh();
+ };
+}
+const showRuleOpener=bindRuleOpener();
 function render(){
  editMode.setAttribute('aria-pressed',String(editingEnabled));
  editMode.title=editingEnabled?'Finish editing':'Edit dashboard';
@@ -465,7 +548,7 @@ status();
 const folded=q.value.trim()?searchClosed:closed;
 if(!q.value.trim())searchClosed.clear();
 document.body.classList.toggle('dark',!!state.dark);
-drawHeader();showTools();
+drawHeader();showTools();showRuleOpener(mode===quickTab);
 tabs.replaceChildren();list.replaceChildren();
 for(let m of ['All',...profile.tabs])btn(tabs,m,()=>{q.value='';closed.clear();mode=m;render()}).className=m===mode?'on':'';
 if(mode==='Dev Tools')return;
