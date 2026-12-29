@@ -588,13 +588,16 @@ if(editing){if(!editable(editing))batch[0].localOnly=true;Object.assign(editing,
 save();box.close();q.value='';mode=batch[0].performance&&profile.tabs.includes(quickTab)?quickTab:'All';render()}catch(err){alert(err.message)}};
 theme.onclick=()=>{state.dark=!state.dark;save();render()};q.oninput=()=>{if(q.value.trim())mode="All";searchClosed.clear();render()};env.onchange=()=>{state.environment=env.value;save();render()};
 document.onkeydown=e=>{if(box.open||gitBox.open||settingsBox.open||renameBox.open)return;if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Enter'&&document.activeElement===q)list.querySelector('details[open] a')?.click()};
-function initialize(state,save){
-if(!state.quoteMainV1){
+function addQuoteMain(state,save){
+if(!state.quoteMainV2){
  const mainLink=item('calculateQuoteMain_c','Pricing');
  if(!state.rows.some(row=>row.url===mainLink.url))state.rows.push(mainLink);
- state.quoteMainV1=true;
+ state.quoteMainV2=true;
  save();
 }
+}
+function initialize(state,save){
+addQuoteMain(state,save);
 if(!state.v2){
  for(const r of defaults.slice(3,8))if(!state.rows.some(x=>x.url===r.url))state.rows.push(r);
  state.v2=true;save()
@@ -711,6 +714,7 @@ const quotes={name:'Classic Quotes',classic:true,url:new URL('/cpq/commerce/buys
 if(!state.rows.some(r=>r.url===quotes.url&&!r.fixed))state.rows.push(quotes);
 state.setupComplete=true;save();
 }
+if(isRicoh)addQuoteMain(state,save);
 function activeHost(){return environments[env.value]}
 function activeHome(){return 'https://'+activeHost()+'/'}
 function relativePath(raw){
